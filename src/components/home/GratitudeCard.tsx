@@ -14,6 +14,7 @@ import { AppFonts, Palette } from "@/constants/theme";
 
 export interface GratitudePostData {
   id: string;
+  authorId?: string;
   authorName: string;
   authorAvatar: string;
   mentorName: string;
@@ -29,9 +30,10 @@ interface GratitudeCardProps {
   post: GratitudePostData;
   onPress?: () => void;
   onDelete?: () => void;
+  onAuthorPress?: (post: GratitudePostData) => void;
 }
 
-export default function GratitudeCard({ post, onPress, onDelete }: GratitudeCardProps) {
+export default function GratitudeCard({ post, onPress, onDelete, onAuthorPress }: GratitudeCardProps) {
   const [liked, setLiked] = useState(false);
   const [likesCount, setLikesCount] = useState(post.likes);
 
@@ -66,7 +68,15 @@ export default function GratitudeCard({ post, onPress, onDelete }: GratitudeCard
       <View style={styles.cardSurface}>
         {/* Author & Mentor Header */}
         <View style={styles.header}>
-          <Image source={{ uri: post.authorAvatar }} style={styles.authorAvatar} />
+          <TouchableOpacity
+            onPress={() => onAuthorPress?.(post)}
+            disabled={!onAuthorPress}
+            activeOpacity={0.75}
+            accessibilityRole="button"
+            accessibilityLabel={`Open ${post.authorName}'s profile`}
+          >
+            <Image source={{ uri: post.authorAvatar }} style={styles.authorAvatar} />
+          </TouchableOpacity>
           <View style={styles.headerText}>
             <Text style={styles.authorName}>{post.authorName}</Text>
             <Text style={styles.dedicationText}>

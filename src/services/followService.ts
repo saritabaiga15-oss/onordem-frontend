@@ -125,6 +125,27 @@ class FollowService {
     return newState;
   }
 
+  registerProfile(user: { id: string; name: string; username?: string; avatar?: string; role?: string; bio?: string }) {
+    const existing = this.following.find((person) => person.id === user.id);
+    if (!existing) {
+      this.following.push({
+        id: user.id,
+        name: user.name,
+        username: user.username || user.name.toLowerCase().replace(/\s+/g, "_"),
+        avatar: user.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80",
+        role: user.role || "Member",
+        isFollowing: false,
+        bio: user.bio,
+      });
+    } else {
+      existing.name = user.name;
+      existing.username = user.username || existing.username;
+      existing.avatar = user.avatar || existing.avatar;
+      existing.role = user.role || existing.role;
+      existing.bio = user.bio ?? existing.bio;
+    }
+  }
+
   getFollowersCount(): number {
     return this.followers.length;
   }

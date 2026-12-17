@@ -4,6 +4,8 @@ import {
   Animated,
   Image,
   KeyboardAvoidingView,
+  Modal,
+  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -28,14 +30,9 @@ import SectionHeader from "../components/home/SectionHeader";
 import MentorCard, { MentorData } from "../components/home/MentorCard";
 import type { MemoryData } from "../components/home/MemoryCard";
 import MemoryCollage from "../components/home/MemoryCollage";
-import PeopleSuggestions from "../components/home/PeopleSuggestions";
 import FollowingFeed from "../components/home/FollowingFeed";
 import { useT, type StringKey } from "@/i18n";
 import VoiceNoteCard, { VoiceNoteData } from "../components/home/VoiceNoteCard";
-import GratitudeCard, { GratitudePostData } from "../components/home/GratitudeCard";
-import AchievementCard, { AchievementData } from "../components/home/AchievementCard";
-import AchievementDetailModal from "../components/home/AchievementDetailModal";
-import TimelinePreview, { TimelineNode } from "../components/home/TimelinePreview";
 import QuickAction from "../components/home/QuickAction";
 import BottomNavigation, { NavTab } from "../components/home/BottomNavigation";
 import AddMemoryModal from "../components/home/AddMemoryModal";
@@ -43,16 +40,19 @@ import VoiceRecorderModal, {
   RecordedVoiceNote,
 } from "../components/home/VoiceRecorderModal";
 import { memoryService } from "@/services/memoryService";
+import { followService } from "@/services/followService";
 import { userProfileService } from "@/services/userProfileService";
 import type { UserProfile } from "@/services/userProfileService";
 import { getAuthToken } from "@/services/api";
 import type { WallItem, WallMemory } from "@/types/memoryWall";
 import { useIsBrowser } from "@/hooks/useIsBrowser";
+import { useCanUseQrScanner } from "@/hooks/useQrScannerAvailability";
 import { useQrModal } from "@/context/QrModalContext";
 import { themeService } from "@/services/themeService";
 import KindnessVideoSections from "@/components/kindness/KindnessVideoSections";
-import MentorCareSection from "@/components/donations/MentorCareSection";
-import EstablishedStatsSection from "@/components/common/EstablishedStatsSection";
+import EditorialQuoteSection, {
+  type EditorialQuoteItem,
+} from "@/components/home/EditorialQuoteSection";
 
 // Mentors & Feed Data (Populated dynamically from user data & backend)
 const MENTORS_DATA: MentorData[] = [];
@@ -135,10 +135,7 @@ function formatAudioDuration(seconds: number) {
   return `${Math.floor(totalSeconds / 60)}:${String(totalSeconds % 60).padStart(2, "0")}`;
 }
 
-// Feed & Achievement Data (Populated dynamically from user memories & database)
-const GRATITUDE_POSTS: GratitudePostData[] = [];
-const ACHIEVEMENTS_DATA: AchievementData[] = [];
-const TIMELINE_NODES: TimelineNode[] = [];
+// Mentors & Feed Data (Populated dynamically from user memories & database)
 
 function toWallItem(memory: MemoryData): WallItem {
   const mentor = memoryService
@@ -211,8 +208,6 @@ export default function HomeScreen() {
   const [mentorsList, setMentorsList] = useState<MentorData[]>(MENTORS_DATA);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isVoiceRecorderOpen, setIsVoiceRecorderOpen] = useState(false);
-  const [selectedAchievementModal, setSelectedAchievementModal] = useState<AchievementData | null>(null);
-  const [isAchievementModalOpen, setIsAchievementModalOpen] = useState(false);
   const [wallItems, setWallItems] = useState<WallItem[]>(() =>
     memoryService.getAllMemories()
   );
@@ -222,9 +217,11 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
   const isBrowser = useIsBrowser();
+  const canUseQrScanner = useCanUseQrScanner();
   const { openQrModal } = useQrModal();
   const [reflectionInput, setReflectionInput] = useState("");
   const [hasSubmittedReflection, setHasSubmittedReflection] = useState(false);
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
   const [scheme, setScheme] = useState(() => themeService.getScheme());
 
   useEffect(() => {
@@ -304,99 +301,6 @@ export default function HomeScreen() {
     () => [...recordedVoiceNotes, ...VOICE_NOTES],
     [recordedVoiceNotes]
   );
-
-  const userTimelineNodes = useMemo<TimelineNode[]>(() => {
-    return wallItems
-      .filter((m) => !!m.createdAt || ("year" in m && !!m.year))
-      .slice(0, 5)
-      .map((m) => {
-        const itemYear = ("year" in m && m.year) ? String(m.year) : String(new Date(m.createdAt).getFullYear());
-        const itemTitle = ("title" in m && m.title) ? m.title : ("lessonTitle" in m && m.lessonTitle) ? m.lessonTitle : "Milestone";
-        const itemSnippet = ("story" in m && m.story) ? m.story.slice(0, 70) : ("quote" in m && m.quote) ? m.quote.slice(0, 70) : "";
-        return {
-          year: itemYear,
-          title: itemTitle,
-          subtitle: itemSnippet,
-          mentorName: m.mentorName,
-          isMilestone: m.kind === "milestone",
-        };
-      });
-  }, [wallItems]);
-
-  const userAchievements = useMemo<AchievementData[]>(() => {
-    return wallItems
-      .filter((item) => item.kind === "milestone")
-      .map((m) => {
-        const mItem = m as any;
-        const itemImg = mItem.photoUri || mItem.imageUri || undefined;
-        const itemYear = mItem.year || new Date(m.createdAt).toLocaleDateString();
-        const itemTitle = mItem.title || "Milestone";
-        const itemStory = mItem.description || mItem.story || "";
-        return {
-          id: m.id,
-          badgeType: "award" as const,
-          title: itemTitle,
-          mentorName: m.mentorName,
-          mentorAvatar: itemImg || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=400&auto=format&fit=crop&q=80",
-          mentorRole: m.relationship || "Mentor",
-          date: itemYear,
-          location: "Honour Your Mentor",
-          category: "Milestone",
-          highlightStat: "Preserved",
-          image: itemImg,
-          story: itemStory,
-          variant: "cinematic" as const,
-        };
-      });
-  }, [wallItems]);
-
-  const communityGratitude = useMemo<GratitudePostData[]>(() => {
-    return wallItems
-      .filter((i) => i.kind === "tribute" || i.kind === "memory")
-      .slice(0, 6)
-      .map((i) => {
-        const anyItem = i as any;
-        const author = typeof anyItem.signature === "string" && anyItem.signature.trim() ? anyItem.signature.trim() : "Member";
-        const avatarImg = anyItem.photoUri || anyItem.imageUri || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&auto=format&fit=crop&q=80";
-        const textMsg = anyItem.quote || anyItem.excerpt || anyItem.title || "";
-        const postImg = anyItem.photoUri || anyItem.imageUri || undefined;
-        return {
-          id: i.id,
-          authorName: String(author),
-          authorAvatar: String(avatarImg),
-          mentorName: i.mentorName,
-          location: i.relationship || "Mentorship",
-          message: String(textMsg),
-          image: postImg,
-          likes: 1,
-          timeAgo: i.createdAt ? new Date(i.createdAt).toLocaleDateString() : "Recent",
-        };
-      });
-  }, [wallItems]);
-
-  const handleDeleteGratitude = (post: GratitudePostData) => {
-    const title = "Delete keepsake?";
-    const message = `Remove this tribute honouring ${post.mentorName}?`;
-    if (Platform.OS === "web") {
-      const confirmed = typeof window !== "undefined" && typeof window.confirm === "function"
-        ? window.confirm(`${title}\n\n${message}`)
-        : true;
-      if (confirmed) {
-        memoryService.deleteMemory(post.id);
-      }
-      return;
-    }
-    Alert.alert(title, message, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () => {
-          memoryService.deleteMemory(post.id);
-        },
-      },
-    ]);
-  };
 
   // Smooth entrance fade
   const fadeAnim = useMemo(() => new Animated.Value(0), []);
@@ -519,6 +423,116 @@ export default function HomeScreen() {
   }, [homeSearch, mentorsList]);
 
   const featuredMentor = mentorsList[0];
+
+  // Recent Memories (3-4 photo-based cards from wallItems)
+  const recentMemoryItems = useMemo(() => {
+    return wallItems.slice(0, 4).map((item) => {
+      const mAny = item as any;
+      const photo =
+        mAny.photoUri ||
+        mAny.imageUri ||
+        "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80";
+      const title =
+        mAny.title ||
+        mAny.lessonTitle ||
+        (mAny.quote ? String(mAny.quote).slice(0, 56) : `Memory with ${item.mentorName}`);
+      const dateStr = new Date(item.createdAt).toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+      });
+      return { id: item.id, title, mentorName: item.mentorName, photo, dateStr, kind: item.kind };
+    });
+  }, [wallItems]);
+
+  // Memory of the Day (rotates automatically by day of year)
+  const memoryOfTheDay = useMemo(() => {
+    const dayIndex = Math.floor(Date.now() / 86400000);
+    if (wallItems.length > 0) {
+      const picked = wallItems[dayIndex % wallItems.length] as any;
+      return {
+        id: picked.id as string,
+        title: (picked.title || picked.lessonTitle || `A moment with ${picked.mentorName}`) as string,
+        mentorName: picked.mentorName as string,
+        story: (picked.story || picked.quote || "Some moments stay with us forever.") as string,
+        photo: (picked.photoUri ||
+          picked.imageUri ||
+          "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=900&auto=format&fit=crop&q=80") as string,
+        isFallback: false,
+      };
+    }
+    if (mentorsList.length > 0) {
+      const mentor = mentorsList[dayIndex % mentorsList.length];
+      return {
+        id: mentor.id,
+        title: mentor.name,
+        mentorName: mentor.role,
+        story: mentor.quote || "A guiding light along your journey.",
+        photo: mentor.avatar,
+        isFallback: false,
+      };
+    }
+    return {
+      id: "motd-fallback",
+      title: "The First Encouragement",
+      mentorName: "Your Favourite Mentor",
+      story:
+        "Think back to the first person who noticed your potential before you saw it yourself.",
+      photo:
+        "https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=900&auto=format&fit=crop&q=80",
+      isFallback: true,
+    };
+  }, [wallItems, mentorsList]);
+
+  // Editorial Lesson & Quote items (from saved lessons/tributes or curated defaults)
+  const editorialQuotes = useMemo<EditorialQuoteItem[] | undefined>(() => {
+    const fromWall = wallItems
+      .filter((w: any) => Boolean(w.quote))
+      .slice(0, 2)
+      .map((w: any) => ({
+        id: w.id,
+        quote: String(w.quote),
+        author: w.mentorName,
+        role: w.relationship || "Mentor",
+      }));
+    return fromWall.length === 2 ? fromWall : undefined;
+  }, [wallItems]);
+
+  // Celebrate Someone (upcoming milestones / mentor appreciations)
+  const celebrationCards = useMemo(() => {
+    if (mentorsList.length > 0) {
+      return mentorsList.slice(0, 3).map((m, idx) => ({
+        id: `cel-${m.id}`,
+        name: m.name,
+        occasion:
+          idx === 0
+            ? "Gratitude Milestone"
+            : idx === 1
+              ? "Mentor Appreciation"
+              : "Memory Anniversary",
+        detail: `Send a heartfelt tribute or note to ${m.name}`,
+        avatar: m.avatar,
+      }));
+    }
+    return [
+      {
+        id: "cel-1",
+        name: "Birthday or Milestone",
+        occasion: "Upcoming Celebration",
+        detail: "Record a short thank-you tribute before their special day.",
+        avatar:
+          "https://images.unsplash.com/photo-1513151233558-d860c5398176?w=400&auto=format&fit=crop&q=80",
+      },
+      {
+        id: "cel-2",
+        name: "Mentor Anniversary",
+        occasion: "Years of Guidance",
+        detail: "Honour the day a teacher, coach, or parent changed your path.",
+        avatar:
+          "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=400&auto=format&fit=crop&q=80",
+      },
+    ];
+  }, [mentorsList]);
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
@@ -575,155 +589,8 @@ export default function HomeScreen() {
               </View>
             </View>
 
-            <View
-              style={[
-                styles.homeSearch,
-                isSearchFocused && [
-                  styles.homeSearchFocused,
-                  {
-                    borderColor: alphaColor(SystemColors.blue, 0.72),
-                    boxShadow: `0px 0px 14px ${alphaColor(SystemColors.blue, 0.24)}`,
-                  },
-                ],
-              ]}
-            >
-              <Ionicons
-                name="search-outline"
-                size={17}
-                color={isSearchFocused ? SystemColors.blue : SystemColors.secondaryLabel}
-              />
-              <TextInput
-                value={homeSearch}
-                onChangeText={setHomeSearch}
-                onFocus={() => setIsSearchFocused(true)}
-                onBlur={() => setIsSearchFocused(false)}
-                placeholder={t("home.search")}
-                placeholderTextColor={SystemColors.secondaryLabel}
-                selectionColor={SystemColors.blue}
-                style={styles.homeSearchInput}
-                autoCapitalize="none"
-                autoCorrect={false}
-                returnKeyType="search"
-                accessibilityRole="search"
-                accessibilityLabel={t("home.search")}
-              />
-              {homeSearch.length > 0 && (
-                <TouchableOpacity
-                  onPress={() => setHomeSearch("")}
-                  accessibilityRole="button"
-                  accessibilityLabel="Clear search"
-                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                >
-                  <Ionicons
-                    name="close-circle"
-                    size={18}
-                    color={Palette.textSecondary}
-                  />
-                </TouchableOpacity>
-              )}
-            </View>
-
-
-            <View style={styles.quickActionsContainer}>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.quickActionsScroll}
-              >
-                <QuickAction
-                  icon="person"
-                  label={t("home.action.addMentor")}
-                  color={Palette.accentSky}
-                  onPress={() => router.push("/create-mentor")}
-                />
-                <QuickAction
-                  icon="add"
-                  label={t("home.action.addMemory")}
-                  color={Palette.accentMint}
-                  badge="+"
-                  isSelected={isAddModalOpen}
-                  onPress={() => setIsAddModalOpen(true)}
-                />
-                <QuickAction
-                  icon="heart"
-                  label={t("home.action.appreciation")}
-                  color={Palette.accentCoral}
-                  onPress={() => router.push("/create-tribute")}
-                />
-                <QuickAction
-                  icon="mic"
-                  label={t("home.action.voiceNote")}
-                  color={Palette.accentAmber}
-                  isSelected={isVoiceRecorderOpen}
-                  onPress={() => setIsVoiceRecorderOpen(true)}
-                />
-                <QuickAction
-                  icon="time"
-                  label={t("home.action.timeline")}
-                  color={Palette.accentSky}
-                  onPress={() => router.push("/memory-wall")}
-                />
-                <QuickAction
-                  icon="videocam"
-                  label={t("home.action.kindness")}
-                  color={Palette.accentAmber}
-                  onPress={() => router.push("/kindness" as never)}
-                />
-                <QuickAction
-                  icon="medkit"
-                  label={t("home.action.careFund")}
-                  color={Palette.accentCoral}
-                  onPress={() => router.push("/donate" as never)}
-                />
-              </ScrollView>
-            </View>
-
-            {/* Open an account on your phone + Honodem Install QR & Scanner (local & different country links). */}
-            <View
-              style={[
-                styles.webQrPrompt,
-                windowWidth < 480 && styles.webQrPromptNarrow,
-              ]}
-            >
-              <View
-                style={[
-                  styles.webQrPromptIcon,
-                  windowWidth < 480 && styles.webQrPromptIconNarrow,
-                ]}
-              >
-                <Ionicons name="qr-code-outline" size={26} color={SystemColors.label} />
-              </View>
-              <View style={styles.webQrPromptCopy}>
-                <Text style={styles.webQrPromptTitle}>{t("home.phoneCard.title")}</Text>
-                <Text style={styles.webQrPromptSubtitle}>{t("home.phoneCard.subtitle")}</Text>
-              </View>
-              <View style={styles.webQrBtnRow}>
-                {isBrowser && (
-                  <TouchableOpacity
-                    style={[
-                      styles.webQrPromptButton,
-                      windowWidth < 480 && styles.webQrPromptButtonNarrow,
-                    ]}
-                    onPress={() => openQrModal("https://honodem.com", "show")}
-                    activeOpacity={0.85}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("home.phoneCard.cta")}
-                  >
-                    <Text style={styles.webQrPromptButtonText}>{t("home.phoneCard.cta")}</Text>
-                  </TouchableOpacity>
-                )}
-                <TouchableOpacity
-                  style={styles.webQrScanButton}
-                  onPress={() => openQrModal("https://honodem.com", "scan")}
-                  activeOpacity={0.85}
-                  accessibilityRole="button"
-                  accessibilityLabel={t("home.phoneCard.scanCta")}
-                >
-                  <Ionicons name="scan-outline" size={16} color={SystemColors.label} />
-                  <Text style={styles.webQrScanButtonText}>{t("home.phoneCard.scanCta")}</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
+            {/* 2. Act of Kindness Stories at the very top (Instagram-style Circles) */}
+            <KindnessVideoSections variant="home" />
 
             {featuredMentor ? (
               <View style={styles.featuredStory}>
@@ -770,55 +637,50 @@ export default function HomeScreen() {
                   styles.emptyMentorCard,
                   {
                     borderColor: isLight
-                      ? "rgba(180, 130, 10, 0.28)"
-                      : "rgba(255, 214, 10, 0.22)",
+                      ? "rgba(20, 120, 110, 0.22)"
+                      : "rgba(255, 255, 255, 0.1)",
                     boxShadow: isLight
                       ? "0px 10px 28px rgba(0, 0, 0, 0.08)"
-                      : "0px 16px 38px rgba(0, 0, 0, 0.7), 0px 0px 28px rgba(255, 200, 30, 0.07)",
+                      : "0px 18px 42px rgba(0, 0, 0, 0.75)",
                   },
                 ]}
               >
                 <LinearGradient
                   colors={
                     isLight
-                      ? ["#FFFDF5", "#FAF4E1", "#F4EFE0"]
-                      : ["#242014", "#17171B", "#111114"]
+                      ? ["#F4FAF9", "#EDF4F3", "#E9EFF2"]
+                      : ["#11221F", "#0D1016", "#090B0E"]
                   }
-                  start={{ x: 0.9, y: 0 }}
-                  end={{ x: 0.1, y: 1 }}
+                  start={{ x: 0.1, y: 0 }}
+                  end={{ x: 0.9, y: 1 }}
                   style={styles.emptyMentorGradient}
                 >
+                  {/* Subtle Top-Right Glass Orb */}
                   <View
                     pointerEvents="none"
                     style={[
-                      styles.emptyMentorInnerFrame,
+                      styles.emptyMentorOrb,
                       {
+                        backgroundColor: isLight
+                          ? "rgba(99, 230, 226, 0.12)"
+                          : "rgba(255, 255, 255, 0.035)",
                         borderColor: isLight
-                          ? "rgba(180, 130, 10, 0.14)"
-                          : "rgba(255, 214, 10, 0.11)",
+                          ? "rgba(99, 230, 226, 0.25)"
+                          : "rgba(255, 255, 255, 0.08)",
                       },
                     ]}
                   />
-
-                  <View pointerEvents="none" style={styles.emptyMentorQuoteWatermark}>
-                    <Svg width={96} height={68} viewBox="0 0 96 68" fill="none">
-                      <Path
-                        d="M36 6C21 13 13 24 13 39C13 51 20 60 31 60C39 60 45 54 45 46C45 38 39 33 32 33C29 33 27 34 25 35C26 25 32 17 41 12L36 6ZM78 6C63 13 55 24 55 39C55 51 62 60 73 60C81 60 87 54 87 46C87 38 81 33 74 33C71 33 69 34 67 35C68 25 74 17 83 12L78 6Z"
-                        fill={isLight ? "rgba(180, 130, 10, 0.08)" : "rgba(255, 214, 10, 0.07)"}
-                      />
-                    </Svg>
-                  </View>
 
                   <View
                     style={[
                       styles.emptyMentorBadge,
                       {
                         backgroundColor: isLight
-                          ? "rgba(217, 155, 38, 0.14)"
-                          : "rgba(180, 128, 30, 0.18)",
+                          ? "rgba(12, 129, 123, 0.1)"
+                          : "rgba(255, 255, 255, 0.06)",
                         borderColor: isLight
-                          ? "rgba(217, 155, 38, 0.35)"
-                          : "rgba(255, 204, 51, 0.28)",
+                          ? "rgba(12, 129, 123, 0.24)"
+                          : "rgba(255, 255, 255, 0.14)",
                       },
                     ]}
                   >
@@ -826,7 +688,7 @@ export default function HomeScreen() {
                       style={[
                         styles.emptyMentorBadgeDot,
                         {
-                          backgroundColor: isLight ? "#C98A00" : "#FFD233",
+                          backgroundColor: isLight ? "#0C817B" : Palette.accentMint,
                         },
                       ]}
                     />
@@ -834,7 +696,7 @@ export default function HomeScreen() {
                       style={[
                         styles.featuredStoryBadgeText,
                         styles.emptyMentorBadgeText,
-                        { color: isLight ? "#9A6700" : "#F5B935" },
+                        { color: isLight ? "#0C817B" : "rgba(255, 255, 255, 0.92)" },
                       ]}
                     >
                       Honour Your Mentor
@@ -851,13 +713,15 @@ export default function HomeScreen() {
                     A mentor empowers you to see a possible future, and believe it can be obtained.
                   </Text>
 
-                  <View
-                    style={[
-                      styles.emptyMentorDivider,
-                      {
-                        backgroundColor: isLight ? "#D49B00" : "#FFC815",
-                      },
-                    ]}
+                  <LinearGradient
+                    colors={
+                      isLight
+                        ? ["#0C817B", "#007AFF"]
+                        : [Palette.accentMint, Palette.accentCyan]
+                    }
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.emptyMentorDivider}
                   />
 
                   <Text
@@ -867,7 +731,7 @@ export default function HomeScreen() {
                       {
                         color: isLight
                           ? "rgba(60, 60, 67, 0.78)"
-                          : "rgba(235, 235, 245, 0.65)",
+                          : "rgba(235, 235, 245, 0.68)",
                       },
                     ]}
                   >
@@ -881,311 +745,381 @@ export default function HomeScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Add your first mentor"
                   >
-                    <LinearGradient
-                      colors={["#FFE033", "#F4C200"]}
-                      start={{ x: 0, y: 0 }}
-                      end={{ x: 1, y: 1 }}
-                      style={styles.emptyMentorCtaGradient}
+                    <View
+                      style={[
+                        styles.emptyMentorCtaGradient,
+                        { backgroundColor: isLight ? "#111113" : "#FFFFFF" },
+                      ]}
                     >
-                      <Text style={[styles.watchStoryText, styles.emptyMentorCtaText]}>
+                      <Text
+                        style={[
+                          styles.watchStoryText,
+                          styles.emptyMentorCtaText,
+                          { color: isLight ? "#FFFFFF" : "#09090B" },
+                        ]}
+                      >
                         Add Your First Mentor
                       </Text>
-                      <Ionicons name="arrow-forward" size={17} color="#111113" />
-                    </LinearGradient>
+                      <Ionicons
+                        name="arrow-forward"
+                        size={17}
+                        color={isLight ? "#FFFFFF" : "#09090B"}
+                      />
+                    </View>
                   </TouchableOpacity>
                 </LinearGradient>
               </View>
             )}
 
-            {/* Feed: your posts + people you follow (compact collage) */}
-            <FollowingFeed />
-
-            {/* ======================================================== */}
-            {/* PEOPLE WHO SHAPED YOU                                   */}
-            {/* ======================================================== */}
-            <View style={styles.mentorsDarkSection}>
+            {/* 3B. People Behind My Journey */}
+            <View style={styles.sectionBlock}>
               <View style={styles.mentorSectionHeader}>
-                <Text style={styles.mentorSectionTitle} accessibilityRole="header">People Who Made a Difference</Text>
+                <View>
+                  <Text style={styles.eyebrowMint}>PEOPLE BEHIND MY JOURNEY</Text>
+                  <Text style={styles.mentorSectionTitle}>Those Who Shaped You</Text>
+                </View>
+              </View>
+
+              {mentorsList.length > 0 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.journeyScroll}
+                >
+                  {mentorsList.map((m) => (
+                    <TouchableOpacity
+                      key={m.id}
+                      activeOpacity={0.85}
+                      onPress={() => handleOpenMentor(m)}
+                      style={styles.journeyChipCard}
+                    >
+                      <Image source={{ uri: m.avatar }} style={styles.journeyAvatar} />
+                      <Text style={styles.journeyName} numberOfLines={1}>
+                        {m.name}
+                      </Text>
+                      <Text style={styles.journeyRole} numberOfLines={1}>
+                        {m.role}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              ) : (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.journeyScroll}
+                >
+                  {[
+                    { title: "Teachers", sub: "School & College", icon: "school-outline" as const, color: Palette.accentMint },
+                    { title: "Coaches", sub: "Sports & Craft", icon: "trophy-outline" as const, color: Palette.accentCyan },
+                    { title: "Family", sub: "Parents & Elders", icon: "heart-outline" as const, color: Palette.accentPink },
+                  ].map((slot) => (
+                    <TouchableOpacity
+                      key={slot.title}
+                      activeOpacity={0.85}
+                      onPress={() => router.push("/create-mentor")}
+                      style={styles.journeySlotCard}
+                    >
+                      <View style={[styles.journeySlotIcon, { backgroundColor: alphaColor(slot.color, 0.14) }]}>
+                        <Ionicons name={slot.icon} size={20} color={slot.color} />
+                      </View>
+                      <Text style={styles.journeyName}>{slot.title}</Text>
+                      <Text style={styles.journeyRole}>{slot.sub}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              )}
+            </View>
+
+            {/* 4. Recent Memories (3-4 Photo-Based Cards) */}
+            <View style={styles.sectionBlock}>
+              <View style={styles.mentorSectionHeader}>
+                <View>
+                  <Text style={styles.eyebrowMint}>RECENT MEMORIES</Text>
+                  <Text style={styles.mentorSectionTitle} accessibilityRole="header">
+                    Moments Worth Keeping
+                  </Text>
+                </View>
+              </View>
+
+              {recentMemoryItems.length > 0 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.recentMemoriesScroll}
+                >
+                  {recentMemoryItems.map((item) => (
+                    <TouchableOpacity
+                      key={item.id}
+                      activeOpacity={0.86}
+                      onPress={() =>
+                        router.push({ pathname: "/memory-detail/[id]", params: { id: item.id } })
+                      }
+                      style={styles.recentMemoryCard}
+                      accessibilityRole="button"
+                      accessibilityLabel={item.title}
+                    >
+                      <Image
+                        source={{ uri: item.photo }}
+                        style={styles.recentMemoryImg}
+                        resizeMode="cover"
+                      />
+                      <LinearGradient
+                        colors={["transparent", "rgba(0,0,0,0.86)"]}
+                        locations={[0.35, 1]}
+                        style={StyleSheet.absoluteFill}
+                      />
+                      <View style={styles.recentMemoryDatePill}>
+                        <Text style={styles.recentMemoryDateText}>{item.dateStr}</Text>
+                      </View>
+                      <View style={styles.recentMemoryContent}>
+                        <Text style={styles.recentMemoryTitle} numberOfLines={2}>
+                          {item.title}
+                        </Text>
+                        <Text style={styles.recentMemoryMentor} numberOfLines={1}>
+                          {item.mentorName}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  ))}
+                </ScrollView>
+              ) : (
                 <TouchableOpacity
-                  onPress={() => router.push("/memory-wall")}
-                  activeOpacity={0.6}
-                  style={styles.mentorSectionActionTouch}
-                  accessibilityRole="button"
-                  accessibilityLabel="See all mentors"
+                  activeOpacity={0.86}
+                  onPress={() => setIsAddModalOpen(true)}
+                  style={styles.emptyMemoriesCard}
                 >
-                  <Text style={styles.mentorSectionAction}>See All</Text>
-                </TouchableOpacity>
-              </View>
-
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.mentorsScroll}
-                decelerationRate="fast"
-                snapToInterval={244}
-                snapToAlignment="start"
-              >
-                {filteredMentors.map((mentor, idx) => (
-                  <MentorCard
-                    key={mentor.id}
-                    mentor={mentor}
-                    index={idx}
-                    cardWidth={230}
-                    onBookmarkToggle={handleBookmarkToggle}
-                    onPress={() => handleOpenMentor(mentor)}
-                  />
-                ))}
-                {filteredMentors.length === 0 && (
-                  <Text style={styles.noMentorsText}>
-                    No mentors match “{homeSearch.trim()}”.
-                  </Text>
-                )}
-              </ScrollView>
-            </View>
-
-            {/* ======================================================== */}
-            {/* 6. A LESSON I CARRY                                      */}
-            {/* ======================================================== */}
-            <View style={styles.lessonSection}>
-              <View style={styles.lessonCard}>
-                <View style={styles.lessonWaxSeal}>
-                  <Ionicons name="bookmark" size={16} color={SystemColors.yellow} />
-                </View>
-
-                <Text style={styles.lessonHeaderLabel}>A Lesson I Carry</Text>
-
-                <Text style={styles.lessonQuoteText}>
-                  &ldquo;Your mentor may leave the room, but their lessons never have to.&rdquo;
-                </Text>
-
-                <View style={styles.lessonAuthorRow}>
-                  <View style={styles.tealDividerLine} />
-                  <Text style={styles.lessonAuthor}>
-                    — From Mr. Daniel, Professor of Philosophy
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            {/* ======================================================== */}
-            {/* 4. MEMORY WALL                                           */}
-            {/* ======================================================== */}
-            <SectionHeader
-              title="Your Memory Wall"
-              subtitle="Little moments. Lifelong impact."
-              isDark
-            />
-
-            {/* Filter Pills */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.filterRow}
-            >
-              {MEMORY_WALL_FILTERS.map((filter) => (
-                <MemoryFilterPill
-                  key={filter.id}
-                  label={filter.label}
-                  icon={filter.icon}
-                  color={filter.color}
-                  isActive={selectedTag === filter.id}
-                  onPress={() => setSelectedTag(filter.id)}
-                />
-              ))}
-            </ScrollView>
-
-            {/* Memory collage: hero photo + masonry tiles */}
-            <MemoryCollage memories={filteredMemories} onOpen={handleOpenHomeMemory} />
-
-            {/* People to follow */}
-            <PeopleSuggestions />
-
-            {/* ======================================================== */}
-            {/* 5. ADD A MEMORY FEATURED CALLOUT                         */}
-            {/* ======================================================== */}
-            <View style={styles.addCalloutWrapper}>
-              <TouchableOpacity
-                activeOpacity={0.7}
-                onPress={() => setIsAddModalOpen(true)}
-                style={styles.addCalloutBtn}
-                accessibilityRole="button"
-                accessibilityLabel="Add to your memory wall"
-              >
-                <LinearGradient
-                  colors={["transparent", "transparent"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.addCalloutGradient}
-                >
-                  <View style={styles.addCalloutIconWrap}>
-                    <Ionicons name="heart" size={20} color={Palette.accentAmber} />
+                  <View style={styles.emptyMemoriesIcon}>
+                    <Ionicons name="images-outline" size={22} color={Palette.accentMint} />
                   </View>
-                  <View style={styles.addCalloutTextWrap}>
-                    <Text style={styles.addCalloutTitle}>Add to Your Memory Wall</Text>
-                    <Text style={styles.addCalloutSub}>
-                      Record a voice note, photo, or handwritten lesson
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.emptyMemoriesTitle}>Capture Your First Memory</Text>
+                    <Text style={styles.emptyMemoriesSub}>
+                      Add a photo, story, or voice note about someone who shaped your life.
                     </Text>
                   </View>
-                  <Ionicons name="add-circle" size={30} color={SystemColors.blue} />
-                </LinearGradient>
+                  <Ionicons name="add-circle" size={26} color={Palette.accentMint} />
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {/* 6. Memory of the Day */}
+            <View style={styles.sectionBlock}>
+              <TouchableOpacity
+                activeOpacity={0.9}
+                onPress={() => {
+                  if (memoryOfTheDay.isFallback) {
+                    setIsAddModalOpen(true);
+                  } else {
+                    router.push({
+                      pathname: "/memory-detail/[id]",
+                      params: { id: memoryOfTheDay.id },
+                    });
+                  }
+                }}
+                style={styles.motdCard}
+                accessibilityRole="button"
+                accessibilityLabel={`Memory of the Day: ${memoryOfTheDay.title}`}
+              >
+                <Image
+                  source={{ uri: memoryOfTheDay.photo }}
+                  style={styles.motdImage}
+                  resizeMode="cover"
+                />
+                <LinearGradient
+                  colors={["rgba(0,0,0,0.18)", "rgba(0,0,0,0.55)", "rgba(0,0,0,0.92)"]}
+                  locations={[0, 0.45, 1]}
+                  style={StyleSheet.absoluteFill}
+                />
+                <View style={styles.motdBadge}>
+                  <Ionicons name="sparkles" size={12} color="#09090B" />
+                  <Text style={styles.motdBadgeText}>MEMORY OF THE DAY</Text>
+                </View>
+                <View style={styles.motdContent}>
+                  <Text style={styles.motdMentor}>{memoryOfTheDay.mentorName}</Text>
+                  <Text style={styles.motdTitle} numberOfLines={2}>
+                    {memoryOfTheDay.title}
+                  </Text>
+                  <Text style={styles.motdStory} numberOfLines={2}>
+                    {memoryOfTheDay.story}
+                  </Text>
+                </View>
               </TouchableOpacity>
             </View>
 
-            {/* ======================================================== */}
-            {/* 7. MENTOR TIMELINE PREVIEW                               */}
-            {/* ======================================================== */}
-            {userTimelineNodes.length > 0 && (
-              <TimelinePreview
-                nodes={userTimelineNodes}
-                onViewFullPress={() => router.push("/memory-wall")}
-              />
-            )}
+            {/* 7A. Editorial Lesson & Quote Showcase */}
+            <EditorialQuoteSection
+              quotes={editorialQuotes}
+              onPressCard={() => router.push("/memory-wall")}
+            />
 
-            {/* ======================================================== */}
-            {/* 11. DAILY GRATITUDE PROMPT                               */}
-            {/* ======================================================== */}
-            <View style={styles.promptSection}>
-              <View style={styles.promptCard}>
-                <View style={styles.promptHeader}>
-                  <Ionicons name="bulb-outline" size={18} color={Palette.accentAmber} />
-                  <Text style={styles.promptTag}>Today&apos;s Reflection</Text>
+            {/* 7B. Today's Reflection (Daily Gratitude Challenge) */}
+            <View style={styles.reflectionSection}>
+              <View style={styles.reflectionCard}>
+                <View style={styles.reflectionHeader}>
+                  <View style={styles.reflectionBadge}>
+                    <Ionicons name="bulb-outline" size={14} color={Palette.accentAmber} />
+                    <Text style={styles.reflectionTag}>TODAY&apos;S REFLECTION</Text>
+                  </View>
                 </View>
-
-                <Text style={styles.promptQuestion}>
-                  &ldquo;What is one lesson from your mentor that you still use today?&rdquo;
+                <Text style={styles.reflectionQuestion}>
+                  &ldquo;What is one quiet lesson from your mentor that you still carry today?&rdquo;
                 </Text>
-
                 {hasSubmittedReflection ? (
-                  <View style={styles.promptSuccessBox}>
+                  <View style={styles.reflectionSuccess}>
                     <Ionicons name="checkmark-circle" size={18} color={Palette.accentMint} />
-                    <Text style={styles.promptSuccessText}>
-                      Reflection saved to your memory album!
+                    <Text style={styles.reflectionSuccessText}>
+                      Saved to your personal memory archive.
                     </Text>
                   </View>
                 ) : (
-                  <View style={styles.promptInputRow}>
+                  <View style={styles.reflectionInputRow}>
                     <TextInput
                       value={reflectionInput}
                       onChangeText={setReflectionInput}
-                      placeholder="Write your answer…"
-                      placeholderTextColor={Palette.textMuted}
-                      style={styles.promptInput}
-                      selectionColor={SystemColors.blue}
+                      placeholder="Write a short gratitude note..."
+                      placeholderTextColor={SystemColors.placeholderText}
+                      style={styles.reflectionInput}
                       returnKeyType="done"
                       onSubmitEditing={handleSaveReflection}
-                      accessibilityLabel="Your reflection"
                     />
                     <TouchableOpacity
                       onPress={handleSaveReflection}
-                      activeOpacity={0.6}
-                      style={styles.promptSubmitBtn}
+                      style={styles.reflectionSubmitBtn}
                       accessibilityRole="button"
                       accessibilityLabel="Save reflection"
                     >
-                      <Ionicons name="arrow-up-circle" size={30} color={reflectionInput.trim() ? SystemColors.blue : SystemColors.tertiaryLabel} />
+                      <Ionicons name="arrow-up" size={18} color="#09090B" />
                     </TouchableOpacity>
                   </View>
                 )}
               </View>
             </View>
 
-            {/* ======================================================== */}
-            {/* 9. VOICE OF GRATITUDE                                    */}
-            {/* ======================================================== */}
-            <SectionHeader
-              title="Words They Should Hear"
-              subtitle="Spoken gratitude and audio keepsakes"
-              isDark
-            />
+            {/* 8. Celebrate Someone (vertical list for smooth upward/downward scrolling) */}
+            <View style={styles.sectionBlock}>
+              <View style={styles.mentorSectionHeader}>
+                <View>
+                  <Text style={styles.eyebrowMint}>CELEBRATE SOMEONE</Text>
+                  <Text style={styles.mentorSectionTitle}>Birthdays &amp; Milestones</Text>
+                </View>
+              </View>
 
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.voiceScroll}
-            >
-              {voiceNotes.map((vn) => (
-                <VoiceNoteCard key={vn.id} voiceNote={vn} />
-              ))}
-            </ScrollView>
+              <View style={styles.celebrateList}>
+                {celebrationCards.map((cel) => (
+                  <TouchableOpacity
+                    key={cel.id}
+                    activeOpacity={0.86}
+                    onPress={() => router.push("/create-tribute")}
+                    style={styles.celebrateCard}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Celebrate ${cel.name}`}
+                  >
+                    <Image source={{ uri: cel.avatar }} style={styles.celebrateAvatar} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.celebrateOccasion}>{cel.occasion}</Text>
+                      <Text style={styles.celebrateName} numberOfLines={1}>
+                        {cel.name}
+                      </Text>
+                      <Text style={styles.celebrateDetail} numberOfLines={2}>
+                        {cel.detail}
+                      </Text>
+                    </View>
+                    <View style={styles.celebrateCta}>
+                      <Text style={styles.celebrateCtaText}>Celebrate</Text>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
 
-            {/* ======================================================== */}
-            {/* 10. ACHIEVEMENTS INSPIRED BY THEM                        */}
-            {/* ======================================================== */}
-            {userAchievements.length > 0 && (
-              <>
-                <SectionHeader
-                  title="Achievements Inspired By Them"
-                  subtitle="Milestones made possible by their faith in you"
-                  isDark
-                />
+            {/* 8B. Voices That Stay */}
+            <View style={styles.sectionBlock}>
+              <View style={styles.mentorSectionHeader}>
+                <View>
+                  <Text style={styles.eyebrowMint}>VOICES THAT STAY</Text>
+                  <Text style={styles.mentorSectionTitle}>Audio Keepsakes</Text>
+                </View>
+              </View>
 
+              {voiceNotes.length > 0 ? (
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.achievementsScroll}
+                  contentContainerStyle={styles.voiceScroll}
                 >
-                  {userAchievements.map((ach, idx) => (
-                    <AchievementCard
-                      key={ach.id}
-                      achievement={ach}
-                      index={idx}
-                      onPress={() => {
-                        setSelectedAchievementModal(ach);
-                        setIsAchievementModalOpen(true);
-                      }}
-                    />
+                  {voiceNotes.map((vn) => (
+                    <VoiceNoteCard key={vn.id} voiceNote={vn} />
                   ))}
                 </ScrollView>
-              </>
+              ) : (
+                <TouchableOpacity
+                  activeOpacity={0.86}
+                  onPress={() => setIsVoiceRecorderOpen(true)}
+                  style={styles.voicePromptCard}
+                  accessibilityRole="button"
+                  accessibilityLabel="Record a voice keepsake"
+                >
+                  <View style={styles.voicePromptIcon}>
+                    <Ionicons name="mic" size={20} color={Palette.accentMint} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.voicePromptTitle}>Record a Voice Thank-You</Text>
+                    <Text style={styles.voicePromptSub}>
+                      Preserve spoken gratitude in your own voice for someone who mattered.
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={Palette.accentMint} />
+                </TouchableOpacity>
+              )}
+            </View>
+
+            {/* Desktop/Laptop Browser only: QR & Scanner prompt (hidden on mobile devices & mobile browsers) */}
+            {canUseQrScanner && (
+              <View
+                style={[
+                  styles.webQrPrompt,
+                  windowWidth < 480 && styles.webQrPromptNarrow,
+                ]}
+              >
+                <View
+                  style={[
+                    styles.webQrPromptIcon,
+                    windowWidth < 480 && styles.webQrPromptIconNarrow,
+                  ]}
+                >
+                  <Ionicons name="qr-code-outline" size={26} color={SystemColors.label} />
+                </View>
+                <View style={styles.webQrPromptCopy}>
+                  <Text style={styles.webQrPromptTitle}>{t("home.phoneCard.title")}</Text>
+                  <Text style={styles.webQrPromptSubtitle}>{t("home.phoneCard.subtitle")}</Text>
+                </View>
+                <View style={styles.webQrBtnRow}>
+                  <TouchableOpacity
+                    style={[
+                      styles.webQrPromptButton,
+                      windowWidth < 480 && styles.webQrPromptButtonNarrow,
+                    ]}
+                    onPress={() => openQrModal("https://honodem.com", "show")}
+                    activeOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("home.phoneCard.cta")}
+                  >
+                    <Text style={styles.webQrPromptButtonText}>{t("home.phoneCard.cta")}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.webQrScanButton}
+                    onPress={() => openQrModal("https://honodem.com", "scan")}
+                    activeOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityLabel={t("home.phoneCard.scanCta")}
+                  >
+                    <Ionicons name="scan-outline" size={16} color={SystemColors.label} />
+                    <Text style={styles.webQrScanButtonText}>{t("home.phoneCard.scanCta")}</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
             )}
-
-            {/* ======================================================== */}
-            {/* 8. GRATITUDE & KEEPSAKES                                 */}
-            {/* ======================================================== */}
-            {communityGratitude.length > 0 && (
-              <>
-                <SectionHeader
-                  title="Gratitude & Keepsakes"
-                  subtitle="Heartfelt dedications from your archive"
-                  isDark
-                />
-
-                {communityGratitude.map((post) => (
-                  <GratitudeCard
-                    key={post.id}
-                    post={post}
-                    onPress={() =>
-                      Alert.alert(
-                        `Honouring ${post.mentorName}`,
-                        `${post.authorName} · ${post.location}\n\n${post.message}`
-                      )
-                    }
-                    onDelete={() => handleDeleteGratitude(post)}
-                  />
-                ))}
-              </>
-            )}
-
-            {/* ======================================================== */}
-            {/* ACTS OF KINDNESS VIDEOS (2 VIDEO SECTIONS)               */}
-            {/* ======================================================== */}
-            <KindnessVideoSections
-              variant="home"
-              onSeeAllPress={() => router.push("/kindness" as never)}
-            />
-
-            {/* ======================================================== */}
-            {/* TEACHER & MENTOR CARE FUND (MEDICATION & RECOVERY)       */}
-            {/* ======================================================== */}
-            <MentorCareSection
-              variant="home"
-              onSeeAllPress={() => router.push("/donate" as never)}
-            />
-
-            {/* ======================================================== */}
-            {/* ESTABLISHED & GROWING NUMBERS OVER TIME                  */}
-            {/* ======================================================== */}
-            <EstablishedStatsSection />
 
             {/* Extra Bottom Padding for floating nav */}
             <View style={{ height: Math.max(insets.bottom + 72, 110) }} />
@@ -1215,22 +1149,80 @@ export default function HomeScreen() {
         onClose={() => setIsVoiceRecorderOpen(false)}
         onSave={handleSaveVoiceRecording}
       />
-      <AchievementDetailModal
-        visible={isAchievementModalOpen}
-        achievement={selectedAchievementModal}
-        onClose={() => setIsAchievementModalOpen(false)}
-        onViewMentor={(mentorName) => {
-          setIsAchievementModalOpen(false);
-          const found = mentorsList.find(
-            (m) => m.name.toLowerCase() === mentorName.toLowerCase()
-          );
-          if (found) {
-            handleOpenMentor(found);
-          } else {
-            router.push("/memory-wall");
-          }
-        }}
-      />
+
+      {/* "More" Actions Sheet */}
+      <Modal
+        visible={isMoreOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsMoreOpen(false)}
+      >
+        <View style={styles.moreOverlay}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setIsMoreOpen(false)} />
+          <View style={[styles.moreSheet, { paddingBottom: Math.max(insets.bottom + 16, 24) }]}>
+            <View style={styles.moreHandle} />
+            <Text style={styles.moreTitle}>More Actions</Text>
+            {(
+              [
+                {
+                  icon: "person-add-outline",
+                  label: t("home.action.addMentor"),
+                  sub: "Add someone who shaped your journey",
+                  color: Palette.accentSky,
+                  route: "/create-mentor",
+                },
+                {
+                  icon: "sparkles-outline",
+                  label: "Act of Kindness Stories",
+                  sub: "Watch & share kindness stories",
+                  color: Palette.accentMint,
+                  route: "/kindness",
+                },
+                {
+                  icon: "medkit-outline",
+                  label: t("home.action.careFund"),
+                  sub: "Support unwell teachers & mentors",
+                  color: Palette.accentCoral,
+                  route: "/donate",
+                },
+                {
+                  icon: "compass-outline",
+                  label: "Discover Community",
+                  sub: "Explore tributes & stories",
+                  color: Palette.accentCyan,
+                  route: "/discover",
+                },
+                {
+                  icon: "bookmark-outline",
+                  label: "Saved Memories",
+                  sub: "Revisit your bookmarked keepsakes",
+                  color: Palette.accentAmber,
+                  route: "/saved-items",
+                },
+              ] as const
+            ).map((item) => (
+              <TouchableOpacity
+                key={item.route}
+                onPress={() => {
+                  setIsMoreOpen(false);
+                  router.push(item.route as never);
+                }}
+                style={styles.moreRow}
+                activeOpacity={0.8}
+              >
+                <View style={[styles.moreIcon, { backgroundColor: alphaColor(item.color, 0.16) }]}>
+                  <Ionicons name={item.icon} size={20} color={item.color} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.moreRowLabel}>{item.label}</Text>
+                  <Text style={styles.moreRowSub}>{item.sub}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color={SystemColors.secondaryLabel} />
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -1806,5 +1798,470 @@ const styles = StyleSheet.create({
   achievementsScroll: {
     paddingLeft: Layout.margin,
     paddingRight: 4,
+  },
+  separateRow: {
+    flexDirection: "row",
+    gap: 12,
+    paddingHorizontal: Layout.margin,
+    marginTop: 22,
+    marginBottom: 8,
+  },
+  separateCard: {
+    flex: 1,
+    backgroundColor: SystemColors.secondarySystemBackground,
+    borderRadius: Layout.radiusLarge,
+    borderWidth: 1,
+    padding: 14,
+    gap: 6,
+  },
+  separateIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 2,
+  },
+  separateTitle: {
+    ...TextStyles.headline,
+    color: SystemColors.label,
+    fontFamily: AppFonts.displaySans,
+    fontSize: 15,
+  },
+  separateSub: {
+    ...TextStyles.footnote,
+    color: SystemColors.secondaryLabel,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  separateLinkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 4,
+  },
+  separateLink: {
+    fontSize: 12.5,
+    fontWeight: "700",
+  },
+  quickActionsFourRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingHorizontal: Layout.margin,
+    gap: 8,
+  },
+  sectionBlock: {
+    marginTop: 26,
+  },
+  eyebrowMint: {
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1.4,
+    color: Palette.accentMint,
+    marginBottom: 2,
+  },
+  recentMemoriesScroll: {
+    paddingHorizontal: Layout.margin,
+    gap: 12,
+  },
+  recentMemoryCard: {
+    width: 196,
+    height: 236,
+    borderRadius: 20,
+    overflow: "hidden",
+    backgroundColor: SystemColors.secondarySystemBackground,
+    position: "relative",
+    borderWidth: 1,
+    borderColor: SystemColors.hairline,
+  },
+  recentMemoryImg: {
+    width: "100%",
+    height: "100%",
+  },
+  recentMemoryDatePill: {
+    position: "absolute",
+    top: 10,
+    left: 10,
+    backgroundColor: "rgba(0,0,0,0.6)",
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  recentMemoryDateText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#FFFFFF",
+  },
+  recentMemoryContent: {
+    position: "absolute",
+    left: 12,
+    right: 12,
+    bottom: 12,
+    gap: 3,
+  },
+  recentMemoryTitle: {
+    fontSize: 14.5,
+    fontWeight: "700",
+    color: "#FFFFFF",
+    fontFamily: AppFonts.displaySans,
+    lineHeight: 19,
+  },
+  recentMemoryMentor: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: Palette.accentMint,
+  },
+  emptyMemoriesCard: {
+    marginHorizontal: Layout.margin,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 16,
+    borderRadius: 18,
+    backgroundColor: SystemColors.secondarySystemBackground,
+    borderWidth: 1,
+    borderColor: alphaColor(Palette.accentMint, 0.25),
+  },
+  emptyMemoriesIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: alphaColor(Palette.accentMint, 0.14),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyMemoriesTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: SystemColors.label,
+  },
+  emptyMemoriesSub: {
+    fontSize: 12.5,
+    color: SystemColors.secondaryLabel,
+    marginTop: 2,
+    lineHeight: 17,
+  },
+  motdCard: {
+    marginHorizontal: Layout.margin,
+    height: 220,
+    borderRadius: 22,
+    overflow: "hidden",
+    backgroundColor: SystemColors.secondarySystemBackground,
+    position: "relative",
+    borderWidth: 1,
+    borderColor: alphaColor(Palette.accentMint, 0.25),
+  },
+  motdImage: {
+    width: "100%",
+    height: "100%",
+  },
+  motdBadge: {
+    position: "absolute",
+    top: 14,
+    left: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: Palette.accentMint,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  motdBadgeText: {
+    fontSize: 10.5,
+    fontWeight: "800",
+    letterSpacing: 0.7,
+    color: "#09090B",
+  },
+  motdContent: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    bottom: 16,
+    gap: 4,
+  },
+  motdMentor: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: Palette.accentMint,
+  },
+  motdTitle: {
+    fontSize: 19,
+    fontWeight: "700",
+    color: "#FFFFFF",
+    fontFamily: AppFonts.displaySans,
+  },
+  motdStory: {
+    fontSize: 13,
+    color: "rgba(255,255,255,0.84)",
+    lineHeight: 18,
+  },
+  reflectionSection: {
+    marginTop: 24,
+    paddingHorizontal: Layout.margin,
+  },
+  reflectionCard: {
+    backgroundColor: SystemColors.secondarySystemBackground,
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: alphaColor(Palette.accentAmber, 0.25),
+    gap: 12,
+  },
+  reflectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  reflectionBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  reflectionTag: {
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1.1,
+    color: Palette.accentAmber,
+  },
+  reflectionQuestion: {
+    fontSize: 16.5,
+    lineHeight: 23,
+    fontWeight: "600",
+    color: SystemColors.label,
+    fontFamily: AppFonts.displaySerif,
+  },
+  reflectionSuccess: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingVertical: 6,
+  },
+  reflectionSuccessText: {
+    fontSize: 13.5,
+    fontWeight: "600",
+    color: Palette.accentMint,
+  },
+  reflectionInputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: SystemColors.tertiarySystemBackground,
+    borderRadius: 14,
+    paddingLeft: 14,
+    paddingRight: 6,
+    height: 46,
+  },
+  reflectionInput: {
+    flex: 1,
+    color: SystemColors.label,
+    fontSize: 14,
+  },
+  reflectionSubmitBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: Palette.accentMint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  celebrateList: {
+    paddingHorizontal: Layout.margin,
+    gap: 10,
+  },
+  celebrateCard: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 14,
+    borderRadius: 18,
+    backgroundColor: SystemColors.secondarySystemBackground,
+    borderWidth: 1,
+    borderColor: SystemColors.hairline,
+  },
+  celebrateAvatar: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    borderWidth: 1.5,
+    borderColor: alphaColor(Palette.accentCoral, 0.55),
+  },
+  celebrateOccasion: {
+    fontSize: 10.5,
+    fontWeight: "700",
+    color: Palette.accentCoral,
+    textTransform: "uppercase",
+    letterSpacing: 0.6,
+  },
+  celebrateName: {
+    fontSize: 14.5,
+    fontWeight: "700",
+    color: SystemColors.label,
+    marginTop: 1,
+  },
+  celebrateDetail: {
+    fontSize: 12,
+    color: SystemColors.secondaryLabel,
+    marginTop: 2,
+    lineHeight: 16,
+  },
+  celebrateCta: {
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+    backgroundColor: alphaColor(Palette.accentCoral, 0.16),
+  },
+  celebrateCtaText: {
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: Palette.accentCoral,
+  },
+  moreOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.68)",
+    justifyContent: "flex-end",
+  },
+  moreSheet: {
+    backgroundColor: SystemColors.secondarySystemBackground,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    gap: 10,
+    borderTopWidth: 1,
+    borderColor: SystemColors.hairline,
+  },
+  moreHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: SystemColors.opaqueSeparator,
+    alignSelf: "center",
+    marginBottom: 4,
+  },
+  moreTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: SystemColors.label,
+    fontFamily: AppFonts.displaySans,
+    marginBottom: 4,
+  },
+  moreRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 14,
+    backgroundColor: SystemColors.tertiarySystemBackground,
+  },
+  moreIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  moreRowLabel: {
+    fontSize: 14.5,
+    fontWeight: "700",
+    color: SystemColors.label,
+  },
+  moreRowSub: {
+    fontSize: 12,
+    color: SystemColors.secondaryLabel,
+    marginTop: 1,
+  },
+  emptyMentorOrb: {
+    position: "absolute",
+    top: -32,
+    right: -28,
+    width: 118,
+    height: 118,
+    borderRadius: 59,
+    borderWidth: 1,
+  },
+  journeyScroll: {
+    paddingHorizontal: Layout.margin,
+    gap: 12,
+  },
+  journeyChipCard: {
+    width: 118,
+    alignItems: "center",
+    paddingVertical: 14,
+    paddingHorizontal: 10,
+    borderRadius: 18,
+    backgroundColor: SystemColors.secondarySystemBackground,
+    borderWidth: 1,
+    borderColor: SystemColors.hairline,
+    gap: 6,
+  },
+  journeyAvatar: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 1.5,
+    borderColor: alphaColor(Palette.accentMint, 0.55),
+  },
+  journeyName: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: SystemColors.label,
+    textAlign: "center",
+  },
+  journeyRole: {
+    fontSize: 11.5,
+    color: SystemColors.secondaryLabel,
+    textAlign: "center",
+  },
+  journeySlotCard: {
+    width: 132,
+    alignItems: "center",
+    paddingVertical: 14,
+    paddingHorizontal: 10,
+    borderRadius: 18,
+    backgroundColor: SystemColors.secondarySystemBackground,
+    borderWidth: 1,
+    borderColor: SystemColors.hairline,
+    gap: 6,
+  },
+  journeySlotIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 2,
+  },
+  voicePromptCard: {
+    marginHorizontal: Layout.margin,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    padding: 16,
+    borderRadius: 18,
+    backgroundColor: SystemColors.secondarySystemBackground,
+    borderWidth: 1,
+    borderColor: alphaColor(Palette.accentMint, 0.22),
+  },
+  voicePromptIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: alphaColor(Palette.accentMint, 0.14),
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  voicePromptTitle: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: SystemColors.label,
+  },
+  voicePromptSub: {
+    fontSize: 12.5,
+    color: SystemColors.secondaryLabel,
+    marginTop: 2,
+    lineHeight: 17,
   },
 });

@@ -41,6 +41,7 @@ import FeelingPrompts from "@/components/Discover/FeelingPrompts";
 import StoryCard from "@/components/Discover/StoryCard";
 import LessonHighlight from "@/components/Discover/LessonHighlight";
 import StoryDetailModal from "@/components/Discover/StoryDetailModal";
+import QuickAction from "@/components/home/QuickAction";
 import BottomNavigation from "@/components/home/BottomNavigation";
 import { storyBookmarkService } from "@/services/storyBookmarkService";
 
@@ -314,6 +315,39 @@ export default function DiscoverScreen() {
             onFilterPress={handleFilterPress}
           />
 
+          {/* Quick Actions (Add Mentor, Add Memory, Appreciation, Voice Note) */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.quickActionsScroll}
+          >
+            <QuickAction
+              icon="person"
+              label="Add Mentor"
+              color={Palette.accentSky}
+              onPress={() => router.push("/create-mentor")}
+            />
+            <QuickAction
+              icon="add"
+              label="Add Memory"
+              color={Palette.accentMint}
+              badge="+"
+              onPress={() => router.push("/upload-memory")}
+            />
+            <QuickAction
+              icon="heart"
+              label="Appreciation"
+              color={Palette.accentCoral}
+              onPress={() => router.push("/create-tribute")}
+            />
+            <QuickAction
+              icon="mic"
+              label="Voice Note"
+              color={Palette.accentAmber}
+              onPress={() => router.push("/memo")}
+            />
+          </ScrollView>
+
           {/* Active Filter Indicators */}
           {hasActiveFilters && (
             <View style={styles.activeFilterRow}>
@@ -573,5 +607,10 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     fontWeight: "800",
     color: Palette.pureWhite,
+  },
+  quickActionsScroll: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 10,
   },
 });

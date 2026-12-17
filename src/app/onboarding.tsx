@@ -18,6 +18,7 @@ import { Palette, SystemColors, TextStyles, Layout } from "@/constants/theme";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useQrModal } from "@/context/QrModalContext";
+import { useCanUseQrScanner } from "@/hooks/useQrScannerAvailability";
 import { useLanguage, useT } from "@/i18n";
 import EstablishedStatsSection from "@/components/common/EstablishedStatsSection";
 import LanguageFooterSection from "@/components/common/LanguageFooterSection";
@@ -28,6 +29,7 @@ export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight, isDesktop, isTablet, isMounted } = useResponsive();
   const { openQrModal } = useQrModal();
+  const canUseQrScanner = useCanUseQrScanner();
 
   const isWideScreen = isMounted && (isDesktop || isTablet);
   const useNative = Platform.OS !== "web";
@@ -281,16 +283,18 @@ export default function OnboardingScreen() {
                     </Text>
                   </TouchableOpacity>
 
-                  <TouchableOpacity
-                    style={styles.desktopQrLink}
-                    onPress={() => openQrModal("https://honodem.com", "scan")}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="scan-outline" size={15} color={Palette.accentMint} />
-                    <Text style={[styles.desktopQrLinkText, { color: Palette.accentMint }]}>
-                      {t("qr.scanBtn")}
-                    </Text>
-                  </TouchableOpacity>
+                  {canUseQrScanner && (
+                    <TouchableOpacity
+                      style={styles.desktopQrLink}
+                      onPress={() => openQrModal("https://honodem.com", "scan")}
+                      activeOpacity={0.8}
+                    >
+                      <Ionicons name="scan-outline" size={15} color={Palette.accentMint} />
+                      <Text style={[styles.desktopQrLinkText, { color: Palette.accentMint }]}>
+                        {t("qr.scanBtn")}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
                 </View>
               </Animated.View>
 
@@ -383,16 +387,18 @@ export default function OnboardingScreen() {
                 </TouchableOpacity>
               </View>
 
-              <TouchableOpacity
-                style={[styles.desktopQrLink, { marginTop: 10 }]}
-                onPress={() => openQrModal("https://honodem.com", "scan")}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="scan-outline" size={15} color={Palette.accentMint} />
-                <Text style={[styles.desktopQrLinkText, { color: Palette.accentMint }]}>
-                  {t("qr.scanBtn")}
-                </Text>
-              </TouchableOpacity>
+              {canUseQrScanner && (
+                <TouchableOpacity
+                  style={[styles.desktopQrLink, { marginTop: 10 }]}
+                  onPress={() => openQrModal("https://honodem.com", "scan")}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="scan-outline" size={15} color={Palette.accentMint} />
+                  <Text style={[styles.desktopQrLinkText, { color: Palette.accentMint }]}>
+                    {t("qr.scanBtn")}
+                  </Text>
+                </TouchableOpacity>
+              )}
 
               <LanguageFooterSection compact targetPage="/onboarding" />
             </Animated.View>

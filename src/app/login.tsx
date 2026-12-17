@@ -24,12 +24,14 @@ import { GoogleLogo } from "@/components/SocialLogos";
 import { signInWithGoogle } from "@/services/auth";
 import { useLanguage, useT } from "@/i18n";
 import { useQrModal } from "@/context/QrModalContext";
+import { useCanUseQrScanner } from "@/hooks/useQrScannerAvailability";
 import LanguageFooterSection from "@/components/common/LanguageFooterSection";
 
 export default function Login() {
   const t = useT();
   const activeLang = useLanguage();
   const { openQrModal } = useQrModal();
+  const canUseQrScanner = useCanUseQrScanner();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const isCompactHeight = windowHeight < 760;
@@ -321,16 +323,18 @@ export default function Login() {
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity
-              style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 10 }}
-              onPress={() => openQrModal("https://honodem.com", "scan")}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="scan-outline" size={15} color={SystemColors.blue} />
-              <Text style={{ fontSize: 13, fontWeight: "600", color: SystemColors.blue }}>
-                {t("qr.scanBtn")} / {t("qr.installBtn")}
-              </Text>
-            </TouchableOpacity>
+            {canUseQrScanner && (
+              <TouchableOpacity
+                style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 10 }}
+                onPress={() => openQrModal("https://honodem.com", "scan")}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="scan-outline" size={15} color={SystemColors.blue} />
+                <Text style={{ fontSize: 13, fontWeight: "600", color: SystemColors.blue }}>
+                  {t("qr.scanBtn")} / {t("qr.installBtn")}
+                </Text>
+              </TouchableOpacity>
+            )}
 
             <LanguageFooterSection compact targetPage="/login" />
 

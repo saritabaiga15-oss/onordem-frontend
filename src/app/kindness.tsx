@@ -46,7 +46,7 @@ export default function KindnessScreen() {
       <View style={styles.filterRow}>
         {(
           [
-            { id: "all", label: "All Videos" },
+            { id: "all", label: "All Stories" },
             { id: "inspire", label: "Inspire Someone Today" },
             { id: "out_of_kindness", label: "Out of Kindness" },
           ] as const

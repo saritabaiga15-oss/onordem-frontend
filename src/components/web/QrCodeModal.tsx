@@ -16,6 +16,7 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import jsQR from "jsqr";
 import QRCodeSvg from "./QRCodeSvg";
+import { useCanUseQrScanner } from "@/hooks/useQrScannerAvailability";
 import { languageService, useLanguage, useT } from "@/i18n";
 import {
   extractLanguageFromPath,
@@ -38,6 +39,7 @@ export default function QrCodeModal({
 }: QrCodeModalProps) {
   const t = useT();
   const activeLanguage = useLanguage();
+  const canUseQrScanner = useCanUseQrScanner();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const isCompactPhone = width < 768 && height < 760;
@@ -45,7 +47,7 @@ export default function QrCodeModal({
     ? Math.max(132, Math.min(180, width - 110, height * 0.24))
     : Math.max(150, Math.min(205, width - 80, height * 0.27));
   const [tabOverride, setTabOverride] = useState<"show" | "scan" | null>(null);
-  const activeTab = tabOverride ?? initialTab;
+  const activeTab = canUseQrScanner ? (tabOverride ?? initialTab) : "show";
   const [linkTarget, setLinkTarget] = useState<"register" | "home" | "onboarding">("register");
   const [copied, setCopied] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
@@ -476,12 +478,6 @@ export default function QrCodeModal({
           >
             {activeTab === "show" ? (
               <View style={styles.installContent}>
-                <View style={[styles.benefitPills, isCompactPhone && styles.benefitPillsCompact]}>
-                  <Text style={[styles.benefitPill, styles.benefitPillPeach]}>Honodem Install QR</Text>
-                  <Text style={[styles.benefitPill, styles.benefitPillPink]}>Open Account</Text>
-                  <Text style={[styles.benefitPill, styles.benefitPillMint]}>Quick Mobile Access</Text>
-                </View>
-
                 <Text style={[styles.installTitle, isCompactPhone && styles.installTitleCompact]}>
                   Open Honodem on{"\n"}Your Phone
                 </Text>
@@ -529,21 +525,6 @@ export default function QrCodeModal({
                   {computedQrUrl}
                 </Text>
 
-                <View style={[styles.installSteps, isCompactPhone && styles.installStepsCompact]}>
-                  <View style={styles.installStep}>
-                    <Text style={[styles.stepNumber, styles.stepNumberMint]}>1</Text>
-                    <Text style={styles.stepLabel}>Scan QR on phone</Text>
-                  </View>
-                  <View style={styles.installStep}>
-                    <Text style={[styles.stepNumber, styles.stepNumberPink]}>2</Text>
-                    <Text style={styles.stepLabel}>Open account</Text>
-                  </View>
-                  <View style={styles.installStep}>
-                    <Text style={[styles.stepNumber, styles.stepNumberPeach]}>3</Text>
-                    <Text style={styles.stepLabel}>Add to Home Screen</Text>
-                  </View>
-                </View>
-
                 <View style={styles.linkActions}>
                   <TouchableOpacity
                     style={styles.sendLinkBtn}
@@ -571,17 +552,19 @@ export default function QrCodeModal({
 
                 {actionError && <Text style={styles.actionError}>{actionError}</Text>}
 
-                <TouchableOpacity
-                  style={styles.scannerLink}
-                  onPress={() => handleTabChange("scan")}
-                  activeOpacity={0.8}
-                  accessibilityRole="button"
-                >
-                  <Ionicons name="scan-outline" size={15} color="#8FF0C6" />
-                  <Text style={styles.scannerLinkText}>
-                    Scan a QR code using this device
-                  </Text>
-                </TouchableOpacity>
+                {canUseQrScanner && (
+                  <TouchableOpacity
+                    style={styles.scannerLink}
+                    onPress={() => handleTabChange("scan")}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                  >
+                    <Ionicons name="scan-outline" size={15} color="#8FF0C6" />
+                    <Text style={styles.scannerLinkText}>
+                      Scan a QR code using this device
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
             ) : (
               <View style={styles.tabContent}>
