@@ -107,7 +107,7 @@ export default function SplashScreen() {
       <View style={styles.center}>
         <Animated.View style={{ opacity: logoOpacity, transform: [{ scale: logoScale }] }}>
           <Image
-            source={require("../../assets/images/logo_transparent.png")}
+            source={require("../../assets/images/honodem-large-logo.png")}
             style={styles.logoImg}
             resizeMode="contain"
             accessibilityIgnoresInvertColors
@@ -147,8 +147,8 @@ const styles = StyleSheet.create({
     maxWidth: 400,
   },
   logoImg: {
-    width: 112,
-    height: 112,
+    width: 240,
+    height: 135,
     marginBottom: 24,
   },
   headingSection: {

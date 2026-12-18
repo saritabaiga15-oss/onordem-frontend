@@ -58,6 +58,8 @@ export default function Root({ children }: PropsWithChildren) {
                 margin: 0;
                 padding: 0;
                 height: 100%;
+                width: 100%;
+                max-width: 100vw;
                 overflow-x: hidden;
                 -webkit-font-smoothing: antialiased;
                 -moz-osx-font-smoothing: grayscale;

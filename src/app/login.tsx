@@ -166,7 +166,7 @@ export default function Login() {
           <View style={[styles.headerSection, isCompactHeight && styles.headerSectionCompact]}>
             <View style={[styles.logoContainer, isCompactHeight && styles.logoContainerCompact]}>
               <Image
-                source={require("../../assets/images/logo_transparent.png")}
+                source={require("../../assets/images/honodem-large-logo.png")}
                 style={[styles.logoImage, isCompactHeight && styles.logoImageCompact]}
                 resizeMode="contain"
               />
@@ -461,12 +461,12 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   logoImage: {
-    width: 72,
-    height: 72,
+    width: 220,
+    height: 124,
   },
   logoImageCompact: {
-    width: 56,
-    height: 56,
+    width: 180,
+    height: 101,
   },
   title: {
     ...TextStyles.largeTitle,

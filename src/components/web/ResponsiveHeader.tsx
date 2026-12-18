@@ -71,14 +71,10 @@ export default function ResponsiveHeader({ onOpenQrModal }: ResponsiveHeaderProp
           accessibilityLabel="Honour Your Mentor"
         >
           <Image
-            source={require("../../../assets/images/logo_transparent.png")}
+            source={require("../../../assets/images/honodem-header-logo.png")}
             style={styles.logo}
             resizeMode="contain"
           />
-          <View>
-            <Text style={styles.brandName}>Honour Your Mentor</Text>
-            <Text style={styles.brandTagline}>{t("brand.tagline")}</Text>
-          </View>
         </TouchableOpacity>
 
         {/* Center: Navigation Links (Only for authenticated internal routes) */}
@@ -232,9 +228,9 @@ export default function ResponsiveHeader({ onOpenQrModal }: ResponsiveHeaderProp
 const styles = StyleSheet.create({
   headerWrapper: {
     width: "100%",
-    backgroundColor: SystemColors.barMaterial,
+    backgroundColor: "transparent",
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: SystemColors.separator,
+    borderBottomColor: "transparent",
     zIndex: 100,
   },
   container: {
@@ -248,7 +244,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   brandRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  logo: { width: 34, height: 34 },
+  logo: { width: 220, height: 66 },
   brandName: { fontSize: 16, fontWeight: "800", color: SystemColors.label, letterSpacing: -0.3 },
   brandTagline: { fontSize: 11, color: Palette.textMuted },
   navLinks: { flexDirection: "row", alignItems: "center", gap: 6 },

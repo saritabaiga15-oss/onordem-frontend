@@ -545,7 +545,7 @@ export default function Register() {
               {/* Brand Logo */}
               <View style={[styles.logoWrapper, isCompactHeight && styles.logoWrapperCompact]}>
                 <Image
-                  source={require("../../assets/images/login-logo-clean.png")}
+                  source={require("../../assets/images/honodem-large-logo.png")}
                   style={[styles.logoImage, isCompactHeight && styles.logoImageCompact]}
                   resizeMode="contain"
                 />
@@ -847,12 +847,12 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   logoImage: {
-    width: 64,
-    height: 64,
+    width: 220,
+    height: 124,
   },
   logoImageCompact: {
-    width: 52,
-    height: 52,
+    width: 180,
+    height: 101,
   },
   title: {
     ...TextStyles.largeTitle,

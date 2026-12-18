@@ -4,7 +4,7 @@
     "slug": "honour-your-mentor",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/honodem-header-logo.png",
     "scheme": "mynewapp",
     "userInterfaceStyle": "dark",
     "ios": {
@@ -21,7 +21,7 @@
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/favicon.png",
+      "favicon": "./assets/images/honodem-header-logo.png",
       "name": "Honour Your Mentor",
       "shortName": "HonourMentor",
       "themeColor": "#000000",
@@ -36,8 +36,8 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#04060B",
-          "image": "./assets/images/logo.png",
-          "imageWidth": 120
+          "image": "./assets/images/honodem-large-logo.png",
+          "imageWidth": 240
         }
       ],
       "expo-video",

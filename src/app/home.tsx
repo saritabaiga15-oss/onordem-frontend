@@ -31,7 +31,7 @@ import MentorCard, { MentorData } from "../components/home/MentorCard";
 import type { MemoryData } from "../components/home/MemoryCard";
 import MemoryCollage from "../components/home/MemoryCollage";
 import FollowingFeed from "../components/home/FollowingFeed";
-import { useT, type StringKey } from "@/i18n";
+import { useT } from "@/i18n";
 import VoiceNoteCard, { VoiceNoteData } from "../components/home/VoiceNoteCard";
 import QuickAction from "../components/home/QuickAction";
 import BottomNavigation, { NavTab } from "../components/home/BottomNavigation";
@@ -121,13 +121,6 @@ function MemoryFilterPill({
       </TouchableOpacity>
     </Animated.View>
   );
-}
-
-function getGreetingKey(date = new Date()): StringKey {
-  const hour = date.getHours();
-  if (hour < 12) return "home.greeting.morning";
-  if (hour < 18) return "home.greeting.afternoon";
-  return "home.greeting.evening";
 }
 
 function formatAudioDuration(seconds: number) {
@@ -445,10 +438,15 @@ export default function HomeScreen() {
   }, [wallItems]);
 
   // Memory of the Day (rotates automatically by day of year)
+  const [memoryOfTheDayIndex, setMemoryOfTheDayIndex] = useState(0);
+
+  useEffect(() => {
+    setMemoryOfTheDayIndex(Math.floor(Date.now() / 86400000));
+  }, []);
+
   const memoryOfTheDay = useMemo(() => {
-    const dayIndex = Math.floor(Date.now() / 86400000);
     if (wallItems.length > 0) {
-      const picked = wallItems[dayIndex % wallItems.length] as any;
+      const picked = wallItems[memoryOfTheDayIndex % wallItems.length] as any;
       return {
         id: picked.id as string,
         title: (picked.title || picked.lessonTitle || `A moment with ${picked.mentorName}`) as string,
@@ -495,7 +493,7 @@ export default function HomeScreen() {
         role: w.relationship || "Mentor",
       }));
     return fromWall.length === 2 ? fromWall : undefined;
-  }, [wallItems]);
+  }, [memoryOfTheDayIndex, wallItems]);
 
   // Celebrate Someone (upcoming milestones / mentor appreciations)
   const celebrationCards = useMemo(() => {
@@ -548,12 +546,12 @@ export default function HomeScreen() {
             keyboardShouldPersistTaps="handled"
           >
             <View style={styles.welcomeRow}>
-              <View style={styles.welcomeCopy}>
-                <Text style={styles.welcomeTitle} accessibilityRole="header">
-                  {t(getGreetingKey())}{"\n"}
-                  {profile.name.split(" ")[0]}
-                </Text>
-                <Text style={styles.welcomeSubtitle}>{t("home.tagline")}</Text>
+              <View style={styles.brandRow} accessibilityLabel="Honodem">
+                <Image
+                  source={require("../../assets/images/honodem-header-logo.png")}
+                  style={styles.brandLogo}
+                  resizeMode="contain"
+                />
               </View>
               <View style={styles.headerActions}>
                 <TouchableOpacity
@@ -581,10 +579,19 @@ export default function HomeScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Open your profile"
                 >
-                  <Image
-                    source={{ uri: profile.avatarUri }}
-                    style={styles.profileAvatar}
-                  />
+                  {profile.avatarUri ? (
+                    <Image
+                      source={{ uri: profile.avatarUri }}
+                      style={styles.profileAvatar}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <Ionicons
+                      name="person-outline"
+                      size={20}
+                      color={SystemColors.secondaryLabel}
+                    />
+                  )}
                 </TouchableOpacity>
               </View>
             </View>
@@ -1245,35 +1252,38 @@ const styles = StyleSheet.create({
 
   welcomeRow: {
     flexDirection: "row",
-    alignItems: "flex-start",
+    alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: Layout.margin,
     marginBottom: 16,
   },
-  welcomeCopy: {
-    flex: 1,
-    paddingRight: 10,
+  brandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "transparent",
   },
-  welcomeTitle: {
-    ...TextStyles.largeTitle,
+  brandLogo: {
+    width: 220,
+    height: 66,
+  },
+  brandName: {
+    flexShrink: 1,
+    fontSize: 14,
+    fontWeight: "700",
     color: SystemColors.label,
-  },
-  welcomeSubtitle: {
-    ...TextStyles.subheadline,
-    color: SystemColors.secondaryLabel,
-    marginTop: 4,
   },
   headerActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
-    marginTop: 4,
+    gap: 8,
   },
   notificationButton: {
-    width: Layout.minTouch,
-    height: Layout.minTouch,
+    width: 40,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
+    borderRadius: 20,
+    backgroundColor: SystemColors.tertiarySystemBackground,
   },
   notificationDot: {
     position: "absolute",
@@ -1285,12 +1295,13 @@ const styles = StyleSheet.create({
     backgroundColor: Palette.accentSky,
   },
   profileAvatarBtn: {
-    width: 36,
-    height: 36,
-    margin: 4,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     overflow: "hidden",
     backgroundColor: SystemColors.tertiarySystemBackground,
+    alignItems: "center",
+    justifyContent: "center",
   },
   profileAvatar: {
     width: "100%",
