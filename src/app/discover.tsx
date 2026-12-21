@@ -44,9 +44,11 @@ import StoryDetailModal from "@/components/Discover/StoryDetailModal";
 import QuickAction from "@/components/home/QuickAction";
 import BottomNavigation from "@/components/home/BottomNavigation";
 import { storyBookmarkService } from "@/services/storyBookmarkService";
+import { useResponsive } from "@/hooks/useResponsive";
 
 export default function DiscoverScreen() {
   const insets = useSafeAreaInsets();
+  const { isMobile, isLargeDesktop } = useResponsive();
   const scrollViewRef = useRef<ScrollView>(null);
   const filterSectionY = useRef(0);
   // State for search and filtering
@@ -296,7 +298,11 @@ export default function DiscoverScreen() {
         <ScrollView
           ref={scrollViewRef}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
+          contentContainerStyle={[
+            styles.scrollContent,
+            !isMobile && styles.scrollContentWide,
+            isLargeDesktop && styles.scrollContentLarge,
+          ]}
           keyboardShouldPersistTaps="handled"
         >
           {/* ======================================================== */}
@@ -499,6 +505,16 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingTop: 8,
+  },
+  scrollContentWide: {
+    maxWidth: 1020,
+    width: "100%",
+    alignSelf: "center",
+    paddingHorizontal: 16,
+    paddingBottom: 32,
+  },
+  scrollContentLarge: {
+    maxWidth: 1180,
   },
   activeFilterRow: {
     flexDirection: "row",

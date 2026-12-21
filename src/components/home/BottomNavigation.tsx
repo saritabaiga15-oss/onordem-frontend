@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router, usePathname } from "expo-router";
 import { Layout, SystemColors } from "@/constants/theme";
 import { useLanguage, useT, type StringKey } from "@/i18n";
+import { useResponsive } from "@/hooks/useResponsive";
 import { buildLanguagePath, extractLanguageFromPath } from "@/utils/i18nRouting";
 
 export type NavTab =
@@ -50,6 +51,7 @@ export default function BottomNavigation({
 }: BottomNavigationProps) {
   const insets = useSafeAreaInsets();
   const t = useT();
+  const { navMode, isMounted } = useResponsive();
   const activeLang = useLanguage();
   const pathname = usePathname();
   const hasLangPrefix = extractLanguageFromPath(pathname) !== null;
@@ -68,6 +70,11 @@ export default function BottomNavigation({
       hideSub.remove();
     };
   }, []);
+
+  // On tablet & laptop/desktop, AdaptiveSidebar replaces the mobile bottom tab bar.
+  if (isMounted && navMode !== "bottom") {
+    return null;
+  }
 
   if (keyboardVisible && Platform.OS !== "web") {
     return null;

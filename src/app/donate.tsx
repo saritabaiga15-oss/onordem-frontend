@@ -44,7 +44,13 @@ export default function DonateScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 84, 110), paddingTop: 10 }}
+        contentContainerStyle={{
+          paddingBottom: Math.max(insets.bottom + 84, 110),
+          paddingTop: 10,
+          width: "100%",
+          maxWidth: 1140,
+          alignSelf: "center",
+        }}
       >
         <MentorCareSection
           variant="hub"
@@ -68,6 +74,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: Layout.margin,
     paddingVertical: 12,
     gap: 10,
+    width: "100%",
+    maxWidth: 1140,
+    alignSelf: "center",
   },
   backBtn: {
     width: 36,

@@ -31,7 +31,7 @@ import MentorCard, { MentorData } from "../components/home/MentorCard";
 import type { MemoryData } from "../components/home/MemoryCard";
 import MemoryCollage from "../components/home/MemoryCollage";
 import FollowingFeed from "../components/home/FollowingFeed";
-import { useT } from "@/i18n";
+import { useT, type StringKey } from "@/i18n";
 import VoiceNoteCard, { VoiceNoteData } from "../components/home/VoiceNoteCard";
 import QuickAction from "../components/home/QuickAction";
 import BottomNavigation, { NavTab } from "../components/home/BottomNavigation";
@@ -47,9 +47,14 @@ import { getAuthToken } from "@/services/api";
 import type { WallItem, WallMemory } from "@/types/memoryWall";
 import { useIsBrowser } from "@/hooks/useIsBrowser";
 import { useCanUseQrScanner } from "@/hooks/useQrScannerAvailability";
+import { useResponsive } from "@/hooks/useResponsive";
 import { useQrModal } from "@/context/QrModalContext";
 import { themeService } from "@/services/themeService";
 import KindnessVideoSections from "@/components/kindness/KindnessVideoSections";
+import OnThisDayBanner from "@/components/home/OnThisDayBanner";
+import ShareTributeCardModal, {
+  type ShareableTributeData,
+} from "@/components/common/ShareTributeCardModal";
 import EditorialQuoteSection, {
   type EditorialQuoteItem,
 } from "@/components/home/EditorialQuoteSection";
@@ -121,6 +126,13 @@ function MemoryFilterPill({
       </TouchableOpacity>
     </Animated.View>
   );
+}
+
+function getGreetingKey(): StringKey {
+  const hour = new Date().getHours();
+  if (hour < 12) return "home.greeting.morning";
+  if (hour < 17) return "home.greeting.afternoon";
+  return "home.greeting.evening";
 }
 
 function formatAudioDuration(seconds: number) {
@@ -209,12 +221,14 @@ export default function HomeScreen() {
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const insets = useSafeAreaInsets();
   const { width: windowWidth } = useWindowDimensions();
+  const { isMobile, isTablet, isDesktop, isLargeDesktop, showRightPanel, navMode } = useResponsive();
   const isBrowser = useIsBrowser();
   const canUseQrScanner = useCanUseQrScanner();
   const { openQrModal } = useQrModal();
   const [reflectionInput, setReflectionInput] = useState("");
   const [hasSubmittedReflection, setHasSubmittedReflection] = useState(false);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
+  const [shareCardData, setShareCardData] = useState<ShareableTributeData | null>(null);
   const [scheme, setScheme] = useState(() => themeService.getScheme());
 
   useEffect(() => {
@@ -459,7 +473,7 @@ export default function HomeScreen() {
       };
     }
     if (mentorsList.length > 0) {
-      const mentor = mentorsList[dayIndex % mentorsList.length];
+      const mentor = mentorsList[memoryOfTheDayIndex % mentorsList.length];
       return {
         id: mentor.id,
         title: mentor.name,
@@ -531,6 +545,105 @@ export default function HomeScreen() {
     ];
   }, [mentorsList]);
 
+  const showInlineHeaderLogo = navMode === "bottom";
+
+  const celebrateSectionContent = (
+    <View style={[styles.sectionBlock, showRightPanel && styles.rightPanelSection]}>
+      <View style={[styles.mentorSectionHeader, showRightPanel && styles.rightPanelHeader]}>
+        <View>
+          <Text style={styles.eyebrowMint}>CELEBRATE SOMEONE</Text>
+          <Text style={showRightPanel ? styles.rightPanelTitle : styles.mentorSectionTitle}>
+            Birthdays &amp; Milestones
+          </Text>
+        </View>
+      </View>
+
+      <View
+        style={[
+          styles.celebrateList,
+          showRightPanel && styles.rightPanelList,
+          isTablet && !showRightPanel && styles.celebrateTabletGrid,
+        ]}
+      >
+        {celebrationCards.map((cel) => (
+          <TouchableOpacity
+            key={cel.id}
+            activeOpacity={0.86}
+            onPress={() => router.push("/create-tribute")}
+            style={[
+              styles.celebrateCard,
+              isTablet && !showRightPanel && styles.celebrateCardTablet,
+              showRightPanel && styles.celebrateCardCompact,
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={`Celebrate ${cel.name}`}
+          >
+            <Image source={{ uri: cel.avatar }} style={styles.celebrateAvatar} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.celebrateOccasion}>{cel.occasion}</Text>
+              <Text style={styles.celebrateName} numberOfLines={1}>
+                {cel.name}
+              </Text>
+              <Text style={styles.celebrateDetail} numberOfLines={2}>
+                {cel.detail}
+              </Text>
+            </View>
+            <View style={styles.celebrateCta}>
+              <Text style={styles.celebrateCtaText}>Celebrate</Text>
+            </View>
+          </TouchableOpacity>
+        ))}
+      </View>
+    </View>
+  );
+
+  const qrPromptCard = canUseQrScanner ? (
+    <View
+      style={[
+        styles.webQrPrompt,
+        showRightPanel && styles.webQrPromptRightPanel,
+        windowWidth < 480 && styles.webQrPromptNarrow,
+      ]}
+    >
+      <View
+        style={[
+          styles.webQrPromptIcon,
+          windowWidth < 480 && styles.webQrPromptIconNarrow,
+        ]}
+      >
+        <Ionicons name="qr-code-outline" size={24} color={SystemColors.label} />
+      </View>
+      <View style={styles.webQrPromptCopy}>
+        <Text style={styles.webQrPromptTitle}>{t("home.phoneCard.title")}</Text>
+        <Text style={styles.webQrPromptSubtitle}>{t("home.phoneCard.subtitle")}</Text>
+      </View>
+      <View style={[styles.webQrBtnRow, showRightPanel && styles.webQrBtnRowRightPanel]}>
+        <TouchableOpacity
+          style={[
+            styles.webQrPromptButton,
+            windowWidth < 480 && styles.webQrPromptButtonNarrow,
+          ]}
+          onPress={() => openQrModal("https://honodem.com", "show")}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={t("home.phoneCard.cta")}
+        >
+          <Text style={styles.webQrPromptButtonText}>{t("home.phoneCard.cta")}</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.webQrScanButton}
+          onPress={() => openQrModal("https://honodem.com", "scan")}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={t("home.phoneCard.scanCta")}
+        >
+          <Ionicons name="scan-outline" size={16} color={SystemColors.label} />
+          <Text style={styles.webQrScanButtonText}>{t("home.phoneCard.scanCta")}</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  ) : null;
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
@@ -542,59 +655,80 @@ export default function HomeScreen() {
         <Animated.View style={[styles.mainContainer, { opacity: fadeAnim }]}>
           <ScrollView
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={[
+              styles.scrollContent,
+              (isTablet || isDesktop) && styles.scrollContentWide,
+            ]}
             keyboardShouldPersistTaps="handled"
           >
-            <View style={styles.welcomeRow}>
-              <View style={styles.brandRow} accessibilityLabel="Honodem">
-                <Image
-                  source={require("../../assets/images/honodem-header-logo.png")}
-                  style={styles.brandLogo}
-                  resizeMode="contain"
-                />
-              </View>
-              <View style={styles.headerActions}>
-                <TouchableOpacity
-                  style={styles.notificationButton}
-                  activeOpacity={0.75}
-                  onPress={() =>
-                    Alert.alert(
-                      "Notifications",
-                      "You’re all caught up on your memories."
-                    )
-                  }
-                  accessibilityRole="button"
-                  accessibilityLabel="Notifications"
-                >
-                  <Ionicons
-                    name="notifications-outline"
-                    size={24}
-                    color={SystemColors.blue}
-                  />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.profileAvatarBtn}
-                  activeOpacity={0.8}
-                  onPress={() => router.push("/profile")}
-                  accessibilityRole="button"
-                  accessibilityLabel="Open your profile"
-                >
-                  {profile.avatarUri ? (
-                    <Image
-                      source={{ uri: profile.avatarUri }}
-                      style={styles.profileAvatar}
-                      resizeMode="cover"
-                    />
+            <View
+              style={[
+                styles.responsivePageFrame,
+                showRightPanel && styles.responsivePageFrameSplit,
+                isLargeDesktop && styles.responsivePageFrameLarge,
+              ]}
+            >
+              <View style={[styles.mainColumn, showRightPanel && styles.mainColumnSplit]}>
+                <View style={styles.welcomeRow}>
+                  {showInlineHeaderLogo ? (
+                    <View style={styles.brandRow} accessibilityLabel="Honodem">
+                      <Text style={styles.brandWordmark} numberOfLines={1}>
+                        Honodem
+                      </Text>
+                    </View>
                   ) : (
-                    <Ionicons
-                      name="person-outline"
-                      size={20}
-                      color={SystemColors.secondaryLabel}
-                    />
+                    <View style={styles.desktopGreetingWrap}>
+                      <Text style={styles.desktopGreetingTitle} accessibilityRole="header">
+                        {t(getGreetingKey())}
+                        {profile.name && profile.name !== "User"
+                          ? ` ${profile.name.split(" ")[0]}`
+                          : ""}
+                      </Text>
+                      <Text style={styles.desktopGreetingSub}>{t("home.tagline")}</Text>
+                    </View>
                   )}
-                </TouchableOpacity>
-              </View>
-            </View>
+                  <View style={styles.headerActions}>
+                    <TouchableOpacity
+                      style={styles.notificationButton}
+                      activeOpacity={0.75}
+                      onPress={() =>
+                        Alert.alert(
+                          "Notifications",
+                          "You’re all caught up on your memories."
+                        )
+                      }
+                      accessibilityRole="button"
+                      accessibilityLabel="Notifications"
+                    >
+                      <Ionicons
+                        name="notifications-outline"
+                        size={24}
+                        color={SystemColors.blue}
+                      />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.profileAvatarBtn}
+                      activeOpacity={0.8}
+                      onPress={() => router.push("/profile")}
+                      accessibilityRole="button"
+                      accessibilityLabel="Open your profile"
+                    >
+                      {profile.avatarUri ? (
+                        <Image
+                          source={{ uri: profile.avatarUri }}
+                          style={styles.profileAvatar}
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <Ionicons
+                          name="person-outline"
+                          size={20}
+                          color={SystemColors.secondaryLabel}
+                        />
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                </View>
 
             {/* 2. Act of Kindness Stories at the very top (Instagram-style Circles) */}
             <KindnessVideoSections variant="home" />
@@ -957,7 +1091,22 @@ export default function HomeScreen() {
             {/* 7A. Editorial Lesson & Quote Showcase */}
             <EditorialQuoteSection
               quotes={editorialQuotes}
-              onPressCard={() => router.push("/memory-wall")}
+              onPressCard={(item) =>
+                setShareCardData({
+                  quote: item.quote,
+                  author: item.author,
+                  role: item.role,
+                  badge: "Lesson I Carry",
+                })
+              }
+            />
+
+            {/* "On This Day" quiet flashback (renders only when saved memories exist) */}
+            <OnThisDayBanner
+              items={wallItems}
+              onPressMemory={(id) =>
+                router.push({ pathname: "/memory-detail/[id]", params: { id } })
+              }
             />
 
             {/* 7B. Today's Reflection (Daily Gratitude Challenge) */}
@@ -1003,42 +1152,8 @@ export default function HomeScreen() {
               </View>
             </View>
 
-            {/* 8. Celebrate Someone (vertical list for smooth upward/downward scrolling) */}
-            <View style={styles.sectionBlock}>
-              <View style={styles.mentorSectionHeader}>
-                <View>
-                  <Text style={styles.eyebrowMint}>CELEBRATE SOMEONE</Text>
-                  <Text style={styles.mentorSectionTitle}>Birthdays &amp; Milestones</Text>
-                </View>
-              </View>
-
-              <View style={styles.celebrateList}>
-                {celebrationCards.map((cel) => (
-                  <TouchableOpacity
-                    key={cel.id}
-                    activeOpacity={0.86}
-                    onPress={() => router.push("/create-tribute")}
-                    style={styles.celebrateCard}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Celebrate ${cel.name}`}
-                  >
-                    <Image source={{ uri: cel.avatar }} style={styles.celebrateAvatar} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.celebrateOccasion}>{cel.occasion}</Text>
-                      <Text style={styles.celebrateName} numberOfLines={1}>
-                        {cel.name}
-                      </Text>
-                      <Text style={styles.celebrateDetail} numberOfLines={2}>
-                        {cel.detail}
-                      </Text>
-                    </View>
-                    <View style={styles.celebrateCta}>
-                      <Text style={styles.celebrateCtaText}>Celebrate</Text>
-                    </View>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            </View>
+            {/* 8. Celebrate Someone (shown in main column on mobile/tablet/small laptop) */}
+            {!showRightPanel && celebrateSectionContent}
 
             {/* 8B. Voices That Stay */}
             <View style={styles.sectionBlock}>
@@ -1081,55 +1196,80 @@ export default function HomeScreen() {
               )}
             </View>
 
-            {/* Desktop/Laptop Browser only: QR & Scanner prompt (hidden on mobile devices & mobile browsers) */}
-            {canUseQrScanner && (
-              <View
-                style={[
-                  styles.webQrPrompt,
-                  windowWidth < 480 && styles.webQrPromptNarrow,
-                ]}
-              >
-                <View
-                  style={[
-                    styles.webQrPromptIcon,
-                    windowWidth < 480 && styles.webQrPromptIconNarrow,
-                  ]}
-                >
-                  <Ionicons name="qr-code-outline" size={26} color={SystemColors.label} />
-                </View>
-                <View style={styles.webQrPromptCopy}>
-                  <Text style={styles.webQrPromptTitle}>{t("home.phoneCard.title")}</Text>
-                  <Text style={styles.webQrPromptSubtitle}>{t("home.phoneCard.subtitle")}</Text>
-                </View>
-                <View style={styles.webQrBtnRow}>
-                  <TouchableOpacity
-                    style={[
-                      styles.webQrPromptButton,
-                      windowWidth < 480 && styles.webQrPromptButtonNarrow,
-                    ]}
-                    onPress={() => openQrModal("https://honodem.com", "show")}
-                    activeOpacity={0.85}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("home.phoneCard.cta")}
-                  >
-                    <Text style={styles.webQrPromptButtonText}>{t("home.phoneCard.cta")}</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.webQrScanButton}
-                    onPress={() => openQrModal("https://honodem.com", "scan")}
-                    activeOpacity={0.85}
-                    accessibilityRole="button"
-                    accessibilityLabel={t("home.phoneCard.scanCta")}
-                  >
-                    <Ionicons name="scan-outline" size={16} color={SystemColors.label} />
-                    <Text style={styles.webQrScanButtonText}>{t("home.phoneCard.scanCta")}</Text>
-                  </TouchableOpacity>
-                </View>
+            {/* Desktop/Laptop Browser only: QR & Scanner prompt (shown inline when right panel is hidden) */}
+            {!showRightPanel && qrPromptCard}
               </View>
-            )}
 
-            {/* Extra Bottom Padding for floating nav */}
-            <View style={{ height: Math.max(insets.bottom + 72, 110) }} />
+              {/* Right Companion Panel on Wide Desktop (>= 1280px) */}
+              {showRightPanel && (
+                <View style={styles.rightCompanionPanel}>
+                  {/* Quick Actions Card */}
+                  <View style={styles.rightQuickCard}>
+                    <Text style={styles.eyebrowMint}>QUICK ACTIONS</Text>
+                    <Text style={styles.rightPanelTitle}>Create &amp; Honour</Text>
+                    <View style={styles.rightQuickGrid}>
+                      {[
+                        {
+                          label: "Add Memory",
+                          icon: "add-circle-outline" as const,
+                          color: Palette.accentMint,
+                          onPress: () => setIsAddModalOpen(true),
+                        },
+                        {
+                          label: "Create Tribute",
+                          icon: "heart-outline" as const,
+                          color: Palette.accentCoral,
+                          onPress: () => router.push("/create-tribute"),
+                        },
+                        {
+                          label: "Record Voice",
+                          icon: "mic-outline" as const,
+                          color: Palette.accentAmber,
+                          onPress: () => setIsVoiceRecorderOpen(true),
+                        },
+                        {
+                          label: "Add Mentor",
+                          icon: "person-add-outline" as const,
+                          color: Palette.accentSky,
+                          onPress: () => router.push("/create-mentor"),
+                        },
+                      ].map((action) => (
+                        <TouchableOpacity
+                          key={action.label}
+                          activeOpacity={0.82}
+                          onPress={action.onPress}
+                          style={styles.rightQuickTile}
+                          accessibilityRole="button"
+                          accessibilityLabel={action.label}
+                        >
+                          <View
+                            style={[
+                              styles.rightQuickIcon,
+                              { backgroundColor: alphaColor(action.color, 0.14) },
+                            ]}
+                          >
+                            <Ionicons name={action.icon} size={18} color={action.color} />
+                          </View>
+                          <Text style={styles.rightQuickLabel} numberOfLines={1}>
+                            {action.label}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+
+                  {celebrateSectionContent}
+                  {qrPromptCard}
+                </View>
+              )}
+            </View>
+
+            {/* Extra Bottom Padding for floating nav on mobile only */}
+            <View
+              style={{
+                height: isMobile ? Math.max(insets.bottom + 72, 110) : Math.max(insets.bottom + 24, 36),
+              }}
+            />
           </ScrollView>
         </Animated.View>
       </KeyboardAvoidingView>
@@ -1155,6 +1295,14 @@ export default function HomeScreen() {
         visible={isVoiceRecorderOpen}
         onClose={() => setIsVoiceRecorderOpen(false)}
         onSave={handleSaveVoiceRecording}
+      />
+
+      {/* Shareable Tribute / Keepsake Card Modal */}
+      <ShareTributeCardModal
+        visible={shareCardData !== null}
+        data={shareCardData}
+        onClose={() => setShareCardData(null)}
+        onOpenQr={() => openQrModal("https://honodem.com", "show")}
       />
 
       {/* "More" Actions Sheet */}
@@ -1262,9 +1410,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: "transparent",
   },
-  brandLogo: {
-    width: 220,
-    height: 66,
+  brandWordmark: {
+    fontFamily: AppFonts.handwritten,
+    fontSize: 34,
+    lineHeight: 40,
+    color: "#FFFFFF",
+    letterSpacing: 0.4,
   },
   brandName: {
     flexShrink: 1,
@@ -2274,5 +2425,134 @@ const styles = StyleSheet.create({
     color: SystemColors.secondaryLabel,
     marginTop: 2,
     lineHeight: 17,
+  },
+  // Progressive Responsive Layout (Tablet / Laptop / Desktop / Large Desktop)
+  scrollContentWide: {
+    paddingTop: 18,
+    paddingHorizontal: 12,
+  },
+  responsivePageFrame: {
+    width: "100%",
+    maxWidth: 920,
+    alignSelf: "center",
+  },
+  responsivePageFrameSplit: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 28,
+    maxWidth: 1180,
+    paddingHorizontal: 12,
+  },
+  responsivePageFrameLarge: {
+    maxWidth: 1320,
+    gap: 34,
+  },
+  mainColumn: {
+    flex: 1,
+    minWidth: 0,
+  },
+  mainColumnSplit: {
+    flex: 1,
+    minWidth: 0,
+  },
+  desktopGreetingWrap: {
+    flex: 1,
+    gap: 2,
+    paddingRight: 12,
+  },
+  desktopGreetingTitle: {
+    fontSize: 26,
+    fontWeight: "700",
+    color: SystemColors.label,
+    fontFamily: AppFonts.displaySans,
+    letterSpacing: -0.4,
+  },
+  desktopGreetingSub: {
+    fontSize: 13.5,
+    color: SystemColors.secondaryLabel,
+  },
+  celebrateTabletGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+  },
+  celebrateCardTablet: {
+    width: "48.8%",
+  },
+  celebrateCardCompact: {
+    padding: 12,
+    gap: 10,
+  },
+  rightCompanionPanel: {
+    width: 316,
+    gap: 18,
+    paddingTop: 6,
+  },
+  rightPanelSection: {
+    marginTop: 0,
+  },
+  rightPanelHeader: {
+    paddingHorizontal: 0,
+    marginBottom: 10,
+  },
+  rightPanelTitle: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: SystemColors.label,
+    fontFamily: AppFonts.displaySans,
+  },
+  rightPanelList: {
+    paddingHorizontal: 0,
+    gap: 10,
+  },
+  rightQuickCard: {
+    backgroundColor: SystemColors.secondarySystemBackground,
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: SystemColors.hairline,
+    gap: 10,
+  },
+  rightQuickGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 2,
+  },
+  rightQuickTile: {
+    width: "48.2%",
+    backgroundColor: SystemColors.tertiarySystemBackground,
+    borderRadius: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    alignItems: "center",
+    gap: 6,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.06)",
+  },
+  rightQuickIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rightQuickLabel: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: SystemColors.label,
+    textAlign: "center",
+  },
+  webQrPromptRightPanel: {
+    marginHorizontal: 0,
+    marginTop: 0,
+    flexDirection: "column",
+    alignItems: "flex-start",
+    gap: 12,
+  },
+  webQrBtnRowRightPanel: {
+    marginLeft: 0,
+    width: "100%",
+    justifyContent: "flex-start",
   },
 });

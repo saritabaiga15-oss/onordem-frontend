@@ -12,6 +12,7 @@ import { tributeDraftService } from "@/services/tributeDraftService";
 import { userProfileService } from "@/services/userProfileService";
 import { QrModalProvider, useQrModal } from "@/context/QrModalContext";
 import ResponsiveHeader from "@/components/web/ResponsiveHeader";
+import AdaptiveSidebar from "@/components/web/AdaptiveSidebar";
 import PwaInstallBanner from "@/components/web/PwaInstallBanner";
 import { useResponsive } from "@/hooks/useResponsive";
 import { themeService } from "@/services/themeService";
@@ -23,24 +24,48 @@ import { SystemColors } from "@/constants/theme";
 
 /** Routes that hide the web header and install banner. */
 const FOCUSED_ROUTES = new Set(["/profile-setup"]);
+/** Public / authentication routes that use the top header instead of the app sidebar. */
+const AUTH_ROUTES = new Set([
+  "/",
+  "/onboarding",
+  "/login",
+  "/register",
+  "/forgot-password",
+]);
 
 function LayoutContent() {
-  const { isDesktop, isTablet, isWeb, isMounted } = useResponsive();
+  const { isDesktop, isTablet, isWeb, isMounted, navMode } = useResponsive();
   const { openQrModal } = useQrModal();
 
   const pathname = usePathname();
   const cleanPathname = stripLanguagePrefix(pathname);
 
-  const isWide = isMounted && isWeb && (isDesktop || isTablet);
+  const isAuthRoute = AUTH_ROUTES.has(cleanPathname);
+  const isFocusedRoute = FOCUSED_ROUTES.has(cleanPathname);
+  const showSidebarShell = isMounted && navMode !== "bottom" && !isAuthRoute && !isFocusedRoute;
+  const isWideAuth = isMounted && isWeb && (isDesktop || isTablet) && isAuthRoute;
   // Focused flows: no site navigation or install banner, so people finish before wandering off.
-  const showWebChrome = isWeb && !FOCUSED_ROUTES.has(cleanPathname);
+  const showWebBanner = isWeb && !isFocusedRoute;
+  const showTopHeader = isWeb && !isFocusedRoute && !showSidebarShell;
 
   return (
     <View style={styles.rootWrapper}>
-      {showWebChrome && <PwaInstallBanner onOpenQrModal={() => openQrModal("https://honodem.com")} />}
-      {showWebChrome && <ResponsiveHeader onOpenQrModal={() => openQrModal("https://honodem.com")} />}
-      <View style={[styles.mainShell, isWide && styles.desktopShell]}>
-        <Stack screenOptions={{ headerShown: false }}>
+      {showWebBanner && (
+        <PwaInstallBanner onOpenQrModal={() => openQrModal("https://honodem.com")} />
+      )}
+      {showTopHeader && (
+        <ResponsiveHeader onOpenQrModal={() => openQrModal("https://honodem.com")} />
+      )}
+      <View
+        style={[
+          styles.mainShell,
+          showSidebarShell && styles.sidebarLayoutRow,
+          isWideAuth && styles.desktopAuthShell,
+        ]}
+      >
+        {showSidebarShell && <AdaptiveSidebar />}
+        <View style={styles.routeContentShell}>
+          <Stack screenOptions={{ headerShown: false }}>
           <Stack.Screen name="index" />
           <Stack.Screen name="onboarding" />
           <Stack.Screen name="login" />
@@ -73,9 +98,10 @@ function LayoutContent() {
           <Stack.Screen name="stories/[id]" />
           <Stack.Screen name="people/[id]" />
           <Stack.Screen name="upload-memory" options={{ presentation: "modal" }} />
-          <Stack.Screen name="[lang]/index" />
-          <Stack.Screen name="[lang]/[...slug]" />
-        </Stack>
+            <Stack.Screen name="[lang]/index" />
+            <Stack.Screen name="[lang]/[...slug]" />
+          </Stack>
+        </View>
       </View>
     </View>
   );
@@ -129,11 +155,20 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: SystemColors.systemBackground,
   },
-  desktopShell: {
-    maxWidth: 1240,
+  sidebarLayoutRow: {
+    flexDirection: "row",
+    width: "100%",
+    flex: 1,
+  },
+  routeContentShell: {
+    flex: 1,
+    minWidth: 0,
+    backgroundColor: SystemColors.systemBackground,
+  },
+  desktopAuthShell: {
+    maxWidth: 1440,
     width: "100%",
     marginHorizontal: "auto",
     backgroundColor: SystemColors.systemBackground,
-    boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.3)",
   },
 });

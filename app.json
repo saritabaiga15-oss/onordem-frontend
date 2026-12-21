@@ -36,8 +36,8 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#04060B",
-          "image": "./assets/images/honodem-large-logo.png",
-          "imageWidth": 240
+          "image": "./assets/images/honodem-mark.png",
+          "imageWidth": 120
         }
       ],
       "expo-video",

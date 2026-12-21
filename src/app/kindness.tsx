@@ -6,11 +6,13 @@ import { router } from "expo-router";
 import { AppFonts, Layout, Palette, SystemColors, TextStyles } from "@/constants/theme";
 import BottomNavigation from "@/components/home/BottomNavigation";
 import KindnessVideoSections from "@/components/kindness/KindnessVideoSections";
+import { useResponsive } from "@/hooks/useResponsive";
 import { useT } from "@/i18n";
 import type { KindnessSectionId } from "@/services/kindnessService";
 
 export default function KindnessScreen() {
   const insets = useSafeAreaInsets();
+  const { isMobile } = useResponsive();
   const t = useT();
   const [filter, setFilter] = useState<"all" | KindnessSectionId>("all");
 
@@ -67,7 +69,13 @@ export default function KindnessScreen() {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom + 84, 110), paddingTop: 8 }}
+        contentContainerStyle={[
+          {
+            paddingBottom: isMobile ? Math.max(insets.bottom + 84, 110) : Math.max(insets.bottom + 24, 36),
+            paddingTop: 8,
+          },
+          !isMobile && styles.contentWide,
+        ]}
       >
         <KindnessVideoSections variant="hub" activeSectionFilter={filter} />
       </ScrollView>
@@ -88,6 +96,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: Layout.margin,
     paddingVertical: 12,
     gap: 10,
+    maxWidth: 1140,
+    width: "100%",
+    alignSelf: "center",
+  },
+  contentWide: {
+    maxWidth: 1140,
+    width: "100%",
+    alignSelf: "center",
+    paddingHorizontal: 12,
   },
   backBtn: {
     width: 36,
@@ -128,6 +145,9 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: Layout.margin,
     paddingBottom: 10,
+    maxWidth: 1140,
+    width: "100%",
+    alignSelf: "center",
   },
   filterPill: {
     paddingHorizontal: 14,

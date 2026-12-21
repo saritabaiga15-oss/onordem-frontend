@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import { View, Text, TouchableOpacity, StyleSheet, Image, Platform } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router, usePathname } from "expo-router";
 import { useResponsive } from "@/hooks/useResponsive";
 import { useQrModal } from "@/context/QrModalContext";
-import { Palette, SystemColors, alphaColor } from "@/constants/theme";
+import { AppFonts, Palette, SystemColors, alphaColor } from "@/constants/theme";
 import { signOut } from "@/services/auth";
 import { getLanguageMeta, useLanguage, useT, type StringKey } from "@/i18n";
 import { LanguagePickerModal } from "@/components/common/LanguageFooterSection";
@@ -57,6 +57,11 @@ export default function ResponsiveHeader({ onOpenQrModal }: ResponsiveHeaderProp
     cleanPath === "/forgot-password" ||
     cleanPath === "/";
 
+  // Authenticated routes on tablet/desktop use AdaptiveSidebar instead of a duplicate top header.
+  if (!isAuthRoute) {
+    return null;
+  }
+
   const activeLangMeta = getLanguageMeta(activeLang);
 
   return (
@@ -70,11 +75,9 @@ export default function ResponsiveHeader({ onOpenQrModal }: ResponsiveHeaderProp
           accessibilityRole="link"
           accessibilityLabel="Honour Your Mentor"
         >
-          <Image
-            source={require("../../../assets/images/honodem-header-logo.png")}
-            style={styles.logo}
-            resizeMode="contain"
-          />
+          <Text style={styles.brandWordmark} numberOfLines={1}>
+            Honodem
+          </Text>
         </TouchableOpacity>
 
         {/* Center: Navigation Links (Only for authenticated internal routes) */}
@@ -244,7 +247,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   brandRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-  logo: { width: 220, height: 66 },
+  brandWordmark: {
+    fontFamily: AppFonts.handwritten,
+    fontSize: 36,
+    lineHeight: 42,
+    color: "#FFFFFF",
+    letterSpacing: 0.4,
+  },
   brandName: { fontSize: 16, fontWeight: "800", color: SystemColors.label, letterSpacing: -0.3 },
   brandTagline: { fontSize: 11, color: Palette.textMuted },
   navLinks: { flexDirection: "row", alignItems: "center", gap: 6 },

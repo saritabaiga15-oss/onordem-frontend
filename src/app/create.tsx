@@ -426,6 +426,9 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingTop: 4,
+    width: "100%",
+    maxWidth: 920,
+    alignSelf: "center",
   },
   bottomSpacer: {
     height: 115,

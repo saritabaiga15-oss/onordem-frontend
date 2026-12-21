@@ -7,6 +7,7 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { AppFonts, Layout, Palette, SystemColors } from "@/constants/theme";
 
 export interface EditorialQuoteItem {
@@ -66,8 +67,15 @@ export default function EditorialQuoteSection({
           {primary.quote}
         </Text>
         <View style={styles.darkAttribution}>
-          <Text style={styles.darkAuthor}>— {primary.author}</Text>
-          <Text style={styles.darkRole}>{primary.role}</Text>
+          <View style={styles.attributionRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.darkAuthor}>— {primary.author}</Text>
+              <Text style={styles.darkRole}>{primary.role}</Text>
+            </View>
+            <View style={styles.shareHintDark}>
+              <Ionicons name="share-outline" size={14} color="#E4D8C5" />
+            </View>
+          </View>
         </View>
         <Text pointerEvents="none" style={styles.darkWatermarkLetter}>
           H
@@ -94,8 +102,15 @@ export default function EditorialQuoteSection({
             {secondary.quote}
           </Text>
           <View style={styles.parchmentAttribution}>
-            <Text style={styles.parchmentAuthor}>— {secondary.author}</Text>
-            <Text style={styles.parchmentRole}>{secondary.role}</Text>
+            <View style={styles.attributionRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.parchmentAuthor}>— {secondary.author}</Text>
+                <Text style={styles.parchmentRole}>{secondary.role}</Text>
+              </View>
+              <View style={styles.shareHintLight}>
+                <Ionicons name="share-outline" size={14} color="#1B6B68" />
+              </View>
+            </View>
           </View>
         </TouchableOpacity>
       </View>
@@ -273,5 +288,26 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     color: "#3A5F5D",
     fontWeight: "500",
+  },
+  attributionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  shareHintDark: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  shareHintLight: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "rgba(27,107,104,0.12)",
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

@@ -1,5 +1,5 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Palette } from "@/constants/theme";
 import AudioPlaybackControls from "./AudioPlaybackControls";
@@ -39,10 +39,12 @@ function getCategoryStyle(category: string) {
 }
 
 export default function VoiceNoteCard({ voiceNote }: VoiceNoteCardProps) {
+  const { width } = useWindowDimensions();
   const categoryStyle = getCategoryStyle(voiceNote.category);
+  const cardWidth = Math.min(300, Math.max(248, width - 48));
 
   return (
-    <View style={styles.cardContainer}>
+    <View style={[styles.cardContainer, { width: cardWidth }]}>
       <View style={styles.cardSurface}>
         <View style={styles.topRow}>
           <View style={styles.categoryBadge}>

@@ -7,7 +7,6 @@ import {
   Pressable,
   StatusBar,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -29,8 +28,12 @@ export default function SplashScreen() {
 
   const logoOpacity = useMemo(() => new Animated.Value(0), []);
   const logoScale = useMemo(() => new Animated.Value(0.92), []);
-  const contentFade = useMemo(() => new Animated.Value(0), []);
-  const contentSlide = useMemo(() => new Animated.Value(8), []);
+  const eyebrowOpacity = useMemo(() => new Animated.Value(0), []);
+  const eyebrowSlide = useMemo(() => new Animated.Value(28), []);
+  const titleOpacity = useMemo(() => new Animated.Value(0), []);
+  const titleSlide = useMemo(() => new Animated.Value(28), []);
+  const taglineOpacity = useMemo(() => new Animated.Value(0), []);
+  const taglineSlide = useMemo(() => new Animated.Value(28), []);
   const progressAnim = useMemo(() => new Animated.Value(0), []);
 
   const navigateNext = React.useCallback(async () => {
@@ -57,10 +60,30 @@ export default function SplashScreen() {
     if (reduceMotion) {
       logoOpacity.setValue(1);
       logoScale.setValue(1);
-      contentFade.setValue(1);
-      contentSlide.setValue(0);
+      eyebrowOpacity.setValue(1);
+      eyebrowSlide.setValue(0);
+      titleOpacity.setValue(1);
+      titleSlide.setValue(0);
+      taglineOpacity.setValue(1);
+      taglineSlide.setValue(0);
     } else {
-      Animated.sequence([
+      const revealText = (opacity: Animated.Value, slide: Animated.Value) =>
+        Animated.parallel([
+          Animated.timing(opacity, {
+            toValue: 1,
+            duration: 580,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: useNative,
+          }),
+          Animated.timing(slide, {
+            toValue: 0,
+            duration: 580,
+            easing: Easing.out(Easing.cubic),
+            useNativeDriver: useNative,
+          }),
+        ]);
+
+      Animated.parallel([
         Animated.parallel([
           Animated.timing(logoOpacity, { toValue: 1, duration: 350, useNativeDriver: useNative }),
           Animated.timing(logoScale, {
@@ -70,14 +93,10 @@ export default function SplashScreen() {
             useNativeDriver: useNative,
           }),
         ]),
-        Animated.parallel([
-          Animated.timing(contentFade, { toValue: 1, duration: 300, useNativeDriver: useNative }),
-          Animated.timing(contentSlide, {
-            toValue: 0,
-            duration: 300,
-            easing: Easing.out(Easing.cubic),
-            useNativeDriver: useNative,
-          }),
+        Animated.stagger(140, [
+          revealText(eyebrowOpacity, eyebrowSlide),
+          revealText(titleOpacity, titleSlide),
+          revealText(taglineOpacity, taglineSlide),
         ]),
       ]).start();
     }
@@ -88,7 +107,20 @@ export default function SplashScreen() {
       easing: Easing.inOut(Easing.quad),
       useNativeDriver: false,
     }).start(() => navigateNext());
-  }, [contentFade, contentSlide, logoOpacity, logoScale, navigateNext, progressAnim, reduceMotion, useNative]);
+  }, [
+    eyebrowOpacity,
+    eyebrowSlide,
+    logoOpacity,
+    logoScale,
+    navigateNext,
+    progressAnim,
+    reduceMotion,
+    taglineOpacity,
+    taglineSlide,
+    titleOpacity,
+    titleSlide,
+    useNative,
+  ]);
 
   const progressWidth = progressAnim.interpolate({
     inputRange: [0, 1],
@@ -107,22 +139,30 @@ export default function SplashScreen() {
       <View style={styles.center}>
         <Animated.View style={{ opacity: logoOpacity, transform: [{ scale: logoScale }] }}>
           <Image
-            source={require("../../assets/images/honodem-large-logo.png")}
+            source={require("../../assets/images/honodem-mark.png")}
             style={styles.logoImg}
             resizeMode="contain"
             accessibilityIgnoresInvertColors
           />
         </Animated.View>
 
-        <Animated.View
-          style={[styles.headingSection, { opacity: contentFade, transform: [{ translateY: contentSlide }] }]}
-        >
-          <Text style={styles.eyebrow}>Honour</Text>
-          <Text style={styles.titleMain}>Your Mentor</Text>
-          <Text style={styles.tagline}>
+        <View style={styles.headingSection}>
+          <Animated.Text
+            style={[styles.eyebrow, { opacity: eyebrowOpacity, transform: [{ translateY: eyebrowSlide }] }]}
+          >
+            Honour
+          </Animated.Text>
+          <Animated.Text
+            style={[styles.titleMain, { opacity: titleOpacity, transform: [{ translateY: titleSlide }] }]}
+          >
+            Your Mentor
+          </Animated.Text>
+          <Animated.Text
+            style={[styles.tagline, { opacity: taglineOpacity, transform: [{ translateY: taglineSlide }] }]}
+          >
             Celebrate the mentors, teachers, and guides who helped you become who you are.
-          </Text>
-        </Animated.View>
+          </Animated.Text>
+        </View>
       </View>
 
       <View style={styles.progressTrack} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -147,8 +187,8 @@ const styles = StyleSheet.create({
     maxWidth: 400,
   },
   logoImg: {
-    width: 240,
-    height: 135,
+    width: 120,
+    height: 110,
     marginBottom: 24,
   },
   headingSection: {
