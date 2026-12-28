@@ -981,6 +981,16 @@ export default function HomeScreen() {
                     Moments Worth Keeping
                   </Text>
                 </View>
+                <TouchableOpacity
+                  onPress={() => router.push("/memory-wall")}
+                  style={styles.homeSeeAllLink}
+                  activeOpacity={0.75}
+                  accessibilityRole="button"
+                  accessibilityLabel="See all memories"
+                >
+                  <Text style={styles.homeSeeAllText}>See All</Text>
+                  <Ionicons name="chevron-forward" size={14} color="#7DD3FC" />
+                </TouchableOpacity>
               </View>
 
               {recentMemoryItems.length > 0 ? (
@@ -2554,5 +2564,17 @@ const styles = StyleSheet.create({
     marginLeft: 0,
     width: "100%",
     justifyContent: "flex-start",
+  },
+  homeSeeAllLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    paddingVertical: 4,
+    paddingLeft: 8,
+  },
+  homeSeeAllText: {
+    fontSize: 13.5,
+    fontWeight: "600",
+    color: "#7DD3FC",
   },
 });

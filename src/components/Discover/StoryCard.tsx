@@ -9,6 +9,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { Palette } from "@/constants/theme";
 import { Story } from "@/types/story";
+import { useResponsive } from "@/hooks/useResponsive";
 
 interface StoryCardProps {
   story: Story;
@@ -23,13 +24,15 @@ export default function StoryCard({
   onReadStory,
   onToggleBookmark,
 }: StoryCardProps) {
+  const { isMobile } = useResponsive();
+  const useSplitLayout = !isMobile;
   // Editorial visual rhythm: every 3rd card has a featured landscape card layout
   const isWide = index % 3 === 0;
 
   if (isWide) {
     return (
-      <View style={styles.wideCard}>
-        <View style={styles.wideImageWrapper}>
+      <View style={[styles.wideCard, useSplitLayout && styles.wideCardSplit]}>
+        <View style={[styles.wideImageWrapper, useSplitLayout && styles.wideImageWrapperSplit]}>
           <Image
             source={{ uri: story.imageUrl }}
             style={styles.wideImage}
@@ -60,7 +63,7 @@ export default function StoryCard({
           </View>
         </View>
 
-        <View style={styles.wideBody}>
+        <View style={[styles.wideBody, useSplitLayout && styles.wideBodySplit]}>
           <Text style={styles.wideTitle} numberOfLines={2}>
             {story.title}
           </Text>
@@ -167,10 +170,19 @@ const styles = StyleSheet.create({
     borderColor: Palette.borderSubtle,
     boxShadow: "0px 4px 10px rgba(0, 0, 0, 0.08)",
   },
+  wideCardSplit: {
+    flexDirection: "row",
+    minHeight: 260,
+  },
   wideImageWrapper: {
     height: 170,
     width: "100%",
     position: "relative",
+  },
+  wideImageWrapperSplit: {
+    width: "44%",
+    height: undefined,
+    minHeight: 260,
   },
   wideImage: {
     width: "100%",
@@ -209,6 +221,11 @@ const styles = StyleSheet.create({
   },
   wideBody: {
     padding: 16,
+  },
+  wideBodySplit: {
+    flex: 1,
+    padding: 22,
+    justifyContent: "center",
   },
   wideTitle: {
     fontSize: 17,

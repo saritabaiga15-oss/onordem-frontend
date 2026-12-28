@@ -55,6 +55,7 @@ export default function DiscoverScreen() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<RelationshipType>("all");
   const [selectedThemeId, setSelectedThemeId] = useState<FeelingThemeId | undefined>();
+  const [showFilterBar, setShowFilterBar] = useState(false);
 
   // Stories and wisdom bookmark states
   const [featuredStoryState, setFeaturedStoryState] = useState<Story>(() => ({
@@ -281,10 +282,7 @@ export default function DiscoverScreen() {
     selectedThemeId !== undefined;
 
   const handleFilterPress = () => {
-    if (hasActiveFilters) {
-      handleResetFilters();
-    }
-    scrollViewRef.current?.scrollTo({ y: filterSectionY.current, animated: true });
+    setShowFilterBar((prev) => !prev);
   };
 
   return (
@@ -317,11 +315,11 @@ export default function DiscoverScreen() {
             value={searchQuery}
             onChangeText={setSearchQuery}
             onClear={() => setSearchQuery("")}
-            isFiltered={hasActiveFilters}
+            isFiltered={showFilterBar || hasActiveFilters}
             onFilterPress={handleFilterPress}
           />
 
-          {/* Quick Actions (Add Mentor, Add Memory, Appreciation, Voice Note) */}
+          {/* Quick Actions (Add Mentor, Add Memory, Appreciation, Voice Note, Kindness, Care Fund) */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -352,6 +350,18 @@ export default function DiscoverScreen() {
               color={Palette.accentAmber}
               onPress={() => router.push("/memo")}
             />
+            <QuickAction
+              icon="videocam"
+              label="Kindness"
+              color={Palette.accentMint}
+              onPress={() => router.push("/kindness" as never)}
+            />
+            <QuickAction
+              icon="medkit"
+              label="Care Fund"
+              color={Palette.accentCoral}
+              onPress={() => router.push("/donate" as never)}
+            />
           </ScrollView>
 
           {/* Active Filter Indicators */}
@@ -371,19 +381,21 @@ export default function DiscoverScreen() {
           )}
 
           {/* ======================================================== */}
-          {/* 2. EXPLORE BY RELATIONSHIP (below search)                */}
+          {/* 2. EXPLORE BY RELATIONSHIP (toggled by filter icon)      */}
           {/* ======================================================== */}
-          <View
-            onLayout={(event) => {
-              filterSectionY.current = event.nativeEvent.layout.y;
-            }}
-          >
-            <CategoryList
-              categories={RELATIONSHIP_CATEGORIES}
-              selectedCategory={selectedCategory}
-              onSelectCategory={(cat) => setSelectedCategory(cat)}
-            />
-          </View>
+          {(showFilterBar || selectedCategory !== "all") && (
+            <View
+              onLayout={(event) => {
+                filterSectionY.current = event.nativeEvent.layout.y;
+              }}
+            >
+              <CategoryList
+                categories={RELATIONSHIP_CATEGORIES}
+                selectedCategory={selectedCategory}
+                onSelectCategory={(cat) => setSelectedCategory(cat)}
+              />
+            </View>
+          )}
 
           {/* ======================================================== */}
           {/* 3. FEATURED STORY                                        */}
@@ -418,11 +430,16 @@ export default function DiscoverScreen() {
                   Small moments can leave a lifelong mark.
                 </Text>
               </View>
-              {filteredStories.length > 0 && (
-                <View style={styles.storyCountBadge}>
-                  <Text style={styles.storyCountText}>{filteredStories.length}</Text>
-                </View>
-              )}
+              <TouchableOpacity
+                onPress={() => router.push("/kindness" as never)}
+                style={styles.seeAllStoriesBtn}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel="See all kindness stories"
+              >
+                <Text style={styles.seeAllStoriesText}>See All</Text>
+                <Ionicons name="chevron-forward" size={14} color="#7DD3FC" />
+              </TouchableOpacity>
             </View>
 
             {filteredStories.length === 0 ? (
@@ -628,5 +645,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     paddingBottom: 10,
+  },
+  seeAllStoriesBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2,
+    paddingVertical: 4,
+    paddingLeft: 8,
+  },
+  seeAllStoriesText: {
+    fontSize: 13.5,
+    fontWeight: "600",
+    color: "#7DD3FC",
   },
 });

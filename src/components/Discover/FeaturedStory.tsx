@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Story } from "@/types/story";
+import { useResponsive } from "@/hooks/useResponsive";
 
 interface FeaturedStoryProps {
   story: Story;
@@ -20,11 +21,14 @@ export default function FeaturedStory({
   onReadStory,
   onToggleBookmark,
 }: FeaturedStoryProps) {
+  const { isMobile } = useResponsive();
+  const useSplitLayout = !isMobile;
+
   return (
     <View style={styles.container}>
-      <View style={styles.card}>
-        {/* Top Hero Image */}
-        <View style={styles.imageWrapper}>
+      <View style={[styles.card, useSplitLayout && styles.cardSplit]}>
+        {/* Hero Image (full-height left panel on tablet/desktop so subject is never cropped) */}
+        <View style={[styles.imageWrapper, useSplitLayout && styles.imageWrapperSplit]}>
           <Image
             source={{ uri: story.imageUrl }}
             style={styles.image}
@@ -59,7 +63,7 @@ export default function FeaturedStory({
         </View>
 
         {/* Dark Editorial Card Body */}
-        <View style={styles.cardBody}>
+        <View style={[styles.cardBody, useSplitLayout && styles.cardBodySplit]}>
           <Text style={styles.sectionLabel}>FEATURED STORY</Text>
           <Text style={styles.storyTitle} numberOfLines={2}>
             {story.title}
@@ -102,11 +106,20 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.09)",
   },
+  cardSplit: {
+    flexDirection: "row",
+    minHeight: 280,
+  },
   imageWrapper: {
     height: 150,
     width: "100%",
     position: "relative",
     backgroundColor: "#2C2224",
+  },
+  imageWrapperSplit: {
+    width: "46%",
+    height: undefined,
+    minHeight: 280,
   },
   image: {
     ...StyleSheet.absoluteFill,
@@ -148,6 +161,11 @@ const styles = StyleSheet.create({
   cardBody: {
     padding: 18,
     backgroundColor: "#0E0E11",
+  },
+  cardBodySplit: {
+    flex: 1,
+    padding: 24,
+    justifyContent: "center",
   },
   sectionLabel: {
     fontSize: 10.5,

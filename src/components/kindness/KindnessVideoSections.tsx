@@ -81,6 +81,20 @@ export default function KindnessVideoSections({
 
   return (
     <View style={[styles.container, variant === "home" && styles.containerHome]}>
+      {variant === "home" && onSeeAllPress && (
+        <View style={styles.homeSeeAllRow}>
+          <TouchableOpacity
+            onPress={onSeeAllPress}
+            style={styles.seeAllBtn}
+            activeOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.seeAll")}
+          >
+            <Text style={[styles.seeAllText, { color: "#7DD3FC" }]}>{t("common.seeAll")}</Text>
+            <Ionicons name="chevron-forward" size={14} color="#7DD3FC" />
+          </TouchableOpacity>
+        </View>
+      )}
       {variant === "hub" && (
         <View style={styles.headerWrap}>
           <View style={styles.headerTopRow}>
@@ -304,6 +318,12 @@ const styles = StyleSheet.create({
   containerHome: {
     marginTop: 4,
     marginBottom: 16,
+  },
+  homeSeeAllRow: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    paddingHorizontal: Layout.margin,
+    marginBottom: 4,
   },
   headerWrap: {
     paddingHorizontal: Layout.margin,
