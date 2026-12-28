@@ -31,10 +31,12 @@ import MemoryCollage from "@/components/home/MemoryCollage";
 import { wallItemToMemory } from "@/services/feedService";
 import type { WallItem } from "@/types/memoryWall";
 import { useT } from "@/i18n";
+import { useResponsive } from "@/hooks/useResponsive";
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const t = useT();
+  const { isMobile } = useResponsive();
   const [profile, setProfile] = useState<UserProfile>(() =>
     userProfileService.getProfile()
   );
@@ -160,14 +162,18 @@ export default function ProfileScreen() {
           <Ionicons name="chevron-back" size={19} color="rgba(235, 235, 245, 0.8)" />
         </TouchableOpacity>
         <Text style={styles.headerTitle} accessibilityRole="header">{t("profile.title")}</Text>
-        <TouchableOpacity
-          onPress={() => router.push("/settings")}
-          style={styles.headerIcon}
-          accessibilityRole="button"
-          accessibilityLabel="Open settings"
-        >
-          <Ionicons name="settings-outline" size={18} color="#7DD3FC" />
-        </TouchableOpacity>
+        {isMobile ? (
+          <TouchableOpacity
+            onPress={() => router.push("/settings")}
+            style={styles.headerIcon}
+            accessibilityRole="button"
+            accessibilityLabel="Open settings"
+          >
+            <Ionicons name="settings-outline" size={18} color="#7DD3FC" />
+          </TouchableOpacity>
+        ) : (
+          <View style={styles.headerIconPlaceholder} />
+        )}
       </View>
 
       <ScrollView
@@ -253,15 +259,17 @@ export default function ProfileScreen() {
           >
             <Text style={styles.igPrimaryButtonText}>{t("profile.editProfile")}</Text>
           </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.igButton}
-            onPress={() => router.push("/settings")}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-          >
-            <Ionicons name="settings" size={15} color="#FFFFFF" />
-            <Text style={styles.igButtonText}>{t("profile.settings")}</Text>
-          </TouchableOpacity>
+          {isMobile && (
+            <TouchableOpacity
+              style={styles.igButton}
+              onPress={() => router.push("/settings")}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+            >
+              <Ionicons name="settings" size={15} color="#FFFFFF" />
+              <Text style={styles.igButtonText}>{t("profile.settings")}</Text>
+            </TouchableOpacity>
+          )}
           <TouchableOpacity
             style={styles.igIconButton}
             onPress={() => {
@@ -649,6 +657,10 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 255, 255, 0.08)",
     justifyContent: "center",
     alignItems: "center",
+  },
+  headerIconPlaceholder: {
+    width: 38,
+    height: 38,
   },
   headerTitle: {
     fontSize: 17,
