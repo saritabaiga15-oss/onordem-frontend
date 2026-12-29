@@ -2,6 +2,8 @@ import React, { useMemo, useRef, useState } from "react";
 import {
   Alert,
   Animated,
+  Modal,
+  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -15,7 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 
 // Design System Tokens
-import { Palette } from "@/constants/theme";
+import { AppFonts, Palette, SystemColors, alphaColor } from "@/constants/theme";
 
 // Types & Mock Data
 import {
@@ -42,7 +44,11 @@ import StoryCard from "@/components/Discover/StoryCard";
 import LessonHighlight from "@/components/Discover/LessonHighlight";
 import StoryDetailModal from "@/components/Discover/StoryDetailModal";
 import QuickAction from "@/components/home/QuickAction";
+import VoiceRecorderModal, {
+  type RecordedVoiceNote,
+} from "@/components/home/VoiceRecorderModal";
 import BottomNavigation from "@/components/home/BottomNavigation";
+import { memoryService } from "@/services/memoryService";
 import { storyBookmarkService } from "@/services/storyBookmarkService";
 import { useResponsive } from "@/hooks/useResponsive";
 
@@ -79,8 +85,33 @@ export default function DiscoverScreen() {
     ),
   }));
 
-  // Active Story Detail Modal
+  // Active Story Detail Modal, Voice Recorder Modal & More Actions Sheet
   const [selectedStoryForModal, setSelectedStoryForModal] = useState<Story | null>(null);
+  const [isVoiceRecorderOpen, setIsVoiceRecorderOpen] = useState(false);
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
+
+  const handleSaveVoiceRecording = (recording: RecordedVoiceNote) => {
+    const now = new Date();
+    const itemId = `voice-${Date.now()}`;
+    memoryService.addMemory({
+      kind: "memory",
+      id: itemId,
+      mentorName: recording.mentorName,
+      relationship: "Mentor",
+      title: recording.title,
+      excerpt: "Recorded voice memory saved to keep their voice close.",
+      story: "Recorded voice memory saved to keep their voice close.",
+      audioUri: recording.uri,
+      audioDuration: recording.durationSeconds,
+      year: String(now.getFullYear()),
+      emotion: "Gratitude",
+      emotionColor: Palette.oceanTeal,
+      createdAt: now.toISOString(),
+      isPinned: false,
+    });
+    setIsVoiceRecorderOpen(false);
+    router.push({ pathname: "/memory-detail/[id]", params: { id: itemId } });
+  };
 
   // Smooth entrance animation
   const fadeAnim = useMemo(() => new Animated.Value(0), []);
@@ -319,7 +350,7 @@ export default function DiscoverScreen() {
             onFilterPress={handleFilterPress}
           />
 
-          {/* Quick Actions (Add Mentor, Add Memory, Appreciation, Voice Note, Kindness, Care Fund) */}
+          {/* Quick Actions (Add Mentor, Add Memory, Appreciation, Voice Note, More -> expands Kindness & Care Fund side by side) */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -348,20 +379,31 @@ export default function DiscoverScreen() {
               icon="mic"
               label="Voice Note"
               color={Palette.accentAmber}
-              onPress={() => router.push("/memo")}
+              onPress={() => setIsVoiceRecorderOpen(true)}
             />
             <QuickAction
-              icon="videocam"
-              label="Kindness"
-              color={Palette.accentMint}
-              onPress={() => router.push("/kindness" as never)}
+              icon={isMoreOpen ? "close" : "grid"}
+              label="More"
+              color={Palette.accentCyan}
+              isSelected={isMoreOpen}
+              onPress={() => setIsMoreOpen((prev) => !prev)}
             />
-            <QuickAction
-              icon="medkit"
-              label="Care Fund"
-              color={Palette.accentCoral}
-              onPress={() => router.push("/donate" as never)}
-            />
+            {isMoreOpen && (
+              <>
+                <QuickAction
+                  icon="videocam"
+                  label="Kindness"
+                  color={Palette.accentMint}
+                  onPress={() => router.push("/kindness" as never)}
+                />
+                <QuickAction
+                  icon="medkit"
+                  label="Care Fund"
+                  color={Palette.accentCoral}
+                  onPress={() => router.push("/donate" as never)}
+                />
+              </>
+            )}
           </ScrollView>
 
           {/* Active Filter Indicators */}
@@ -503,6 +545,13 @@ export default function DiscoverScreen() {
         story={selectedStoryForModal}
         onClose={() => setSelectedStoryForModal(null)}
         onToggleBookmark={handleToggleBookmark}
+      />
+
+      {/* Voice Recorder Modal */}
+      <VoiceRecorderModal
+        visible={isVoiceRecorderOpen}
+        onClose={() => setIsVoiceRecorderOpen(false)}
+        onSave={handleSaveVoiceRecording}
       />
     </SafeAreaView>
   );
@@ -657,5 +706,51 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     fontWeight: "600",
     color: "#7DD3FC",
+  },
+  moreOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.68)",
+    justifyContent: "flex-end",
+    alignItems: "center",
+  },
+  moreSheet: {
+    width: "100%",
+    maxWidth: 520,
+    backgroundColor: "#141519",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    gap: 10,
+    borderTopWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
+  },
+  moreHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "rgba(255,255,255,0.22)",
+    alignSelf: "center",
+    marginBottom: 4,
+  },
+  moreTitle: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: "#FFFFFF",
+    fontFamily: AppFonts.displaySans,
+    textAlign: "center",
+    marginBottom: 8,
+  },
+  moreOrbsGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 16,
+    paddingHorizontal: 8,
+    paddingTop: 6,
+  },
+  moreOrbCell: {
+    width: "33.33%",
+    alignItems: "center",
   },
 });

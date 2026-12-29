@@ -86,7 +86,7 @@ export default function CommentsModal({
     const executeDelete = () => {
       commentService.deleteComment(commentId);
       setComments((prev) => prev.filter((c) => c.id !== commentId && c.parentId !== commentId));
-      api.engagement.deleteComment(commentId).catch(() => {});
+      api.engagement.deleteComment(commentId).catch(() => { });
     };
 
     if (Platform.OS === "web") {
@@ -304,8 +304,8 @@ export default function CommentsModal({
                 editingComment
                   ? "Update your comment..."
                   : replyingTo
-                  ? `Reply to @${replyingTo.authorName}...`
-                  : "Write a comment..."
+                    ? `Reply to @${replyingTo.authorName}...`
+                    : "Write a comment..."
               }
               placeholderTextColor={Palette.textMuted}
               value={inputText}
